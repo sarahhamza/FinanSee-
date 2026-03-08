@@ -16,6 +16,10 @@ export class AuthService {
     return this.http.post(`${this.apiUrl}/register`, data);
   }
 
+  verifyEmail(token: string): Observable<any> {
+    return this.http.get(`${this.apiUrl}/verify-email/${token}`);
+  }
+
   login(email: string, password: string): Observable<any> {
     // US-002 : À implémenter
     return this.http.post(`${this.apiUrl}/login`, { email, password });
@@ -26,9 +30,17 @@ export class AuthService {
     return this.http.post(`${this.apiUrl}/forgot-password`, { email });
   }
 
-  resetPassword(token: string, password: string): Observable<any> {
+  resetPassword(token: string, newPassword: string): Observable<any> {
     // US-003 : À implémenter
-    return this.http.post(`${this.apiUrl}/reset-password`, { token, password });
+    return this.http.post(`${this.apiUrl}/reset-password`, { token, newPassword });
+  }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/change-password`, { currentPassword, newPassword });
+  }
+
+  updateProfile(userId: string, data: any): Observable<any> {
+    return this.http.put(`${environment.apiUrl}/users/${userId}`, data);
   }
 
   isAuthenticated(): boolean {
@@ -36,7 +48,12 @@ export class AuthService {
   }
 
   logout(): void {
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
+    // Nettoyer toutes les données du localStorage
+    localStorage.clear();
+    // Ou si vous préférez nettoyer sélectivement:
+    // localStorage.removeItem('access_token');
+    // localStorage.removeItem('refresh_token');
+    // localStorage.removeItem('user');
+    // localStorage.removeItem('currentTenantId');
   }
 }

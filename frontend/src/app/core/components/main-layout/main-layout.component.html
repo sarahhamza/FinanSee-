@@ -1,0 +1,146 @@
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0" rel="stylesheet" />
+
+<div class="app-container" [class.sidebar-collapsed]="isSidebarCollapsed">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <svg width="32" height="32" viewBox="0 0 28 28" fill="none">
+          <path d="M4 14 L14 4 L24 14 L14 24 Z" stroke="#0080ff" stroke-width="1.8" fill="none"/>
+          <path d="M9 14 L14 9 L19 14 L14 19 Z" fill="#0080ff"/>
+        </svg>
+        <span *ngIf="!isSidebarCollapsed" class="logo-text">FinanSee AI</span>
+      </div>
+      <button class="collapse-btn" (click)="toggleSidebar()">
+        <span class="material-symbols-outlined">{{ isSidebarCollapsed ? 'chevron_right' : 'chevron_left' }}</span>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <ng-container *ngFor="let item of menuItems">
+        <!-- Divider -->
+        <div *ngIf="item.divider && !item.hidden && !isSidebarCollapsed" class="nav-divider">
+          <span>{{ item.dividerLabel }}</span>
+        </div>
+        
+        <!-- Spacer -->
+        <div *ngIf="item.divider && item.hidden" class="nav-spacer"></div>
+        
+        <!-- Regular menu item -->
+        <a 
+          *ngIf="!item.divider && item.route" 
+          [routerLink]="item.route" 
+          routerLinkActive="active" 
+          class="nav-item"
+        >
+          <span class="material-symbols-outlined">{{ item.icon }}</span>
+          <span *ngIf="!isSidebarCollapsed">{{ item.label }}</span>
+          <span 
+            *ngIf="!isSidebarCollapsed && item.badge && item.badge > 0" 
+            [class.badge]="item.label !== 'Demandes reçues'"
+            [class.badge-alert]="item.label === 'Demandes reçues'"
+          >
+            {{ item.badge }}
+          </span>
+        </a>
+      </ng-container>
+    </nav>
+
+    <!-- User Profile -->
+    <div class="sidebar-footer">
+      <div class="user-profile" (click)="toggleUserMenu()">
+        <div class="user-avatar">
+          <span>{{ userInitials }}</span>
+        </div>
+        <div *ngIf="!isSidebarCollapsed" class="user-info">
+          <div class="user-name">{{ userName }}</div>
+          <div class="user-email">{{ userEmail }}</div>
+        </div>
+        <span *ngIf="!isSidebarCollapsed" class="material-symbols-outlined">expand_more</span>
+      </div>
+
+      <!-- User Menu Dropdown -->
+      <div *ngIf="showUserMenu" class="user-menu">
+        <a href="#" class="menu-item">
+          <span class="material-symbols-outlined">person</span>
+          <span>Mon profil</span>
+        </a>
+        <a href="#" class="menu-item">
+          <span class="material-symbols-outlined">notifications</span>
+          <span>Notifications</span>
+        </a>
+        <div class="menu-divider"></div>
+        <a href="#" class="menu-item" (click)="logout($event)">
+          <span class="material-symbols-outlined">logout</span>
+          <span>Déconnexion</span>
+        </a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="header-left">
+        <!-- Tenant Switcher -->
+        <div *ngIf="currentTenant" class="tenant-selector" (click)="toggleTenantMenu()">
+          <div class="tenant-icon">
+            <span class="material-symbols-outlined">business</span>
+          </div>
+          <div class="tenant-info">
+            <div class="tenant-name">{{ currentTenant.tenantName }}</div>
+            <div class="tenant-role">{{ currentTenant.roleName }}</div>
+          </div>
+          <span class="material-symbols-outlined">expand_more</span>
+        </div>
+
+        <!-- Tenant Menu Dropdown -->
+        <div *ngIf="showTenantMenu" class="tenant-menu">
+          <div class="menu-header">Mes entreprises</div>
+          <a *ngFor="let tenant of userTenants" 
+             (click)="switchTenant(tenant, $event)"
+             class="menu-item"
+             [class.active]="tenant.tenantId === currentTenant?.tenantId">
+            <span class="material-symbols-outlined">business</span>
+            <div>
+              <div class="tenant-menu-name">{{ tenant.tenantName }}</div>
+              <div class="tenant-menu-role">{{ tenant.roleName }}</div>
+            </div>
+            <span *ngIf="tenant.tenantId === currentTenant?.tenantId" class="material-symbols-outlined check">check_circle</span>
+          </a>
+          <div class="menu-divider"></div>
+          <a routerLink="/tenant/join" class="menu-item">
+            <span class="material-symbols-outlined">add</span>
+            <span>Rejoindre une entreprise</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <!-- Search -->
+        <div class="search-box">
+          <span class="material-symbols-outlined">search</span>
+          <input type="text" placeholder="Rechercher...">
+        </div>
+
+        <!-- Notifications -->
+        <button class="icon-btn" (click)="toggleNotifications()">
+          <span class="material-symbols-outlined">notifications</span>
+          <span *ngIf="notificationCount > 0" class="notification-badge">{{ notificationCount }}</span>
+        </button>
+
+        <!-- Help -->
+        <button class="icon-btn">
+          <span class="material-symbols-outlined">help</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="page-content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

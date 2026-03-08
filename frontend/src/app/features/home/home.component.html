@@ -1,0 +1,177 @@
+<div class="home-container">
+  <!-- Hero Section -->
+  <div class="hero-section">
+    <div class="hero-content">
+      <div class="hero-badge">
+        <span class="material-symbols-outlined">verified</span>
+        <span>Votre compte est activé</span>
+      </div>
+      <h1 class="hero-title">Bienvenue, {{ userName }}</h1>
+      <p class="hero-subtitle">
+        Gérez vos entreprises avec intelligence artificielle
+      </p>
+    </div>
+  </div>
+
+  <!-- User has no tenants -->
+  <div *ngIf="userTenants.length === 0" class="no-tenants-section">
+    <div class="info-card">
+      <span class="material-symbols-outlined info-icon">info</span>
+      <div>
+        <h3>Aucune entreprise associée</h3>
+        <p>Commencez par créer votre entreprise ou rejoindre une organisation existante</p>
+      </div>
+    </div>
+
+    <h2 class="section-title">Que souhaitez-vous faire ?</h2>
+
+    <!-- Action Cards -->
+    <div class="actions-grid">
+      <!-- Create Tenant Card -->
+      <div class="action-card create-card" (click)="navigateToCreateTenant()">
+        <div class="action-card-header">
+          <span class="material-symbols-outlined action-icon">add_business</span>
+        </div>
+        <div class="action-card-body">
+          <h3>Créer une Entreprise</h3>
+          <p>Créez votre propre structure sur Finansee et profitez de tous nos outils de gestion intelligente</p>
+          <ul class="features-list">
+            <li>
+              <span class="material-symbols-outlined">check_circle</span>
+              <span>Facturation automatisée</span>
+            </li>
+            <li>
+              <span class="material-symbols-outlined">check_circle</span>
+              <span>Analyses IA en temps réel</span>
+            </li>
+            <li>
+              <span class="material-symbols-outlined">check_circle</span>
+              <span>Gestion multi-utilisateurs</span>
+            </li>
+          </ul>
+        </div>
+        <button class="action-button primary-button">
+          <span class="material-symbols-outlined">add</span>
+          <span>Créer maintenant</span>
+        </button>
+      </div>
+
+      <!-- Join Tenant Card -->
+      <div class="action-card join-card" (click)="navigateToJoinTenant()">
+        <div class="action-card-header">
+          <span class="material-symbols-outlined action-icon">corporate_fare</span>
+        </div>
+        <div class="action-card-body">
+          <h3>Rejoindre une Entreprise</h3>
+          <p>Rejoignez une entreprise existante via son matricule fiscal et collaborez avec votre équipe</p>
+          <ul class="features-list">
+            <li>
+              <span class="material-symbols-outlined">check_circle</span>
+              <span>Accès instantané</span>
+            </li>
+            <li>
+              <span class="material-symbols-outlined">check_circle</span>
+              <span>Rôles personnalisés</span>
+            </li>
+            <li>
+              <span class="material-symbols-outlined">check_circle</span>
+              <span>Collaboration en temps réel</span>
+            </li>
+          </ul>
+        </div>
+        <button class="action-button secondary-button">
+          <span class="material-symbols-outlined">search</span>
+          <span>Rechercher</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- User has tenants -->
+  <div *ngIf="userTenants.length > 0" class="has-tenants-section">
+    <!-- My Organizations -->
+    <div class="organizations-card">
+      <div class="card-header">
+        <div>
+          <h2>Mes Organisations</h2>
+          <p>{{ userTenants.length }} entreprise(s) accessible(s)</p>
+        </div>
+        <button class="view-all-button" (click)="navigateToMyRequests()">
+          <span>Demandes en attente</span>
+          <span class="material-symbols-outlined">arrow_forward</span>
+        </button>
+      </div>
+
+      <div class="tenants-grid">
+        <div *ngFor="let tenant of userTenants" 
+             class="tenant-card"
+             (click)="accessTenant(tenant)">
+          <div class="tenant-card-header">
+            <div class="tenant-avatar">
+              <span class="material-symbols-outlined">business</span>
+            </div>
+            <div class="tenant-badge">
+              <span class="material-symbols-outlined">shield</span>
+              <span>{{ tenant.roleName }}</span>
+            </div>
+          </div>
+          <div class="tenant-card-body">
+            <h3>{{ tenant.tenantName }}</h3>
+            <div class="tenant-meta">
+              <div class="meta-item">
+                <span class="material-symbols-outlined">person</span>
+                <span>{{ tenant.roleName }}</span>
+              </div>
+              <div class="meta-item">
+                <span class="material-symbols-outlined">calendar_today</span>
+                <span>Actif</span>
+              </div>
+            </div>
+          </div>
+          <button class="tenant-access-button">
+            <span>Accéder au tableau de bord</span>
+            <span class="material-symbols-outlined">arrow_forward</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions-section">
+      <h2 class="section-title">Actions Rapides</h2>
+      <div class="quick-actions-grid">
+        <button class="quick-action-card" (click)="navigateToCreateTenant()">
+          <span class="material-symbols-outlined">add_business</span>
+          <div>
+            <h4>Nouvelle Entreprise</h4>
+            <p>Créer une structure</p>
+          </div>
+        </button>
+
+        <button class="quick-action-card" (click)="navigateToJoinTenant()">
+          <span class="material-symbols-outlined">group_add</span>
+          <div>
+            <h4>Rejoindre</h4>
+            <p>Via matricule fiscal</p>
+          </div>
+        </button>
+
+        <button class="quick-action-card" (click)="navigateToMyRequests()">
+          <span class="material-symbols-outlined">pending_actions</span>
+          <div>
+            <h4>Mes Demandes</h4>
+            <p>Suivi des requêtes</p>
+          </div>
+        </button>
+
+        <button class="quick-action-card">
+          <span class="material-symbols-outlined">help</span>
+          <div>
+            <h4>Aide & Support</h4>
+            <p>Documentation</p>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

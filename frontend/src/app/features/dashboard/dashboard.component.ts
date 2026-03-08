@@ -1,20 +1,34 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterModule, Router } from '@angular/router';
+import { TenantService } from '../../core/services/tenant.service';
+import { UserTenant } from '../../core/models/tenant.models';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule],
-  template: `
-    <div class="dashboard-container">
-      <h2>Dashboard</h2>
-      <p>Tableau de bord principal (accessible après authentification)</p>
-    </div>
-  `,
-  styles: [`
-    .dashboard-container {
-      padding: 2rem;
-    }
-  `]
+  imports: [CommonModule, RouterModule],
+  templateUrl: './dashboard.component.html',
+  styleUrls: ['./dashboard.component.scss']
 })
-export class DashboardComponent {}
+export class DashboardComponent implements OnInit {
+  currentTenant: UserTenant | null = null;
+  userName = '';
+
+  constructor(
+    public router: Router,
+    private tenantService: TenantService
+  ) {}
+
+  ngOnInit(): void {
+    // Get current tenant
+    this.tenantService.currentTenant$.subscribe(tenant => {
+      this.currentTenant = tenant;
+    });
+
+    // Get user info
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    this.userName = user.firstName || '';
+  }
+}
+

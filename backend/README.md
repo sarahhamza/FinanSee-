@@ -32,9 +32,28 @@ Variables importantes :
 
 ```sql
 psql -U postgres
-CREATE DATABASE swiver_ia_dev;
+CREATE DATABASE finansee_db;
 \q
 ```
+
+### Configuration de la base de données
+
+**Option 1 - Mode développement (rapide)** :
+```powershell
+npm run dev
+```
+Les tables sont créées automatiquement via `sequelize.sync()`.
+
+**Option 2 - Mode production (migrations)** :
+```powershell
+# Exécuter les migrations
+npm run migrate:up
+
+# Lancer le serveur
+npm start
+```
+
+📖 **Pour plus de détails sur les migrations, consultez [MIGRATIONS_GUIDE.md](../docs/MIGRATIONS_GUIDE.md)**
 
 ### Lancer en développement
 

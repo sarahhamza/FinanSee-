@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "swiver-ia-frontend": {
+    "finansee-frontend": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -17,7 +17,7 @@
         "build": {
           "builder": "@angular-devkit/build-angular:browser",
           "options": {
-            "outputPath": "dist/swiver-ia-frontend",
+            "outputPath": "dist/finansee-frontend",
             "index": "src/index.html",
             "main": "src/main.ts",
             "polyfills": ["zone.js"],
@@ -58,10 +58,10 @@
           "builder": "@angular-devkit/build-angular:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "swiver-ia-frontend:build:production"
+              "buildTarget": "finansee-frontend:build:production"
             },
             "development": {
-              "buildTarget": "swiver-ia-frontend:build:development"
+              "buildTarget": "finansee-frontend:build:development"
             }
           },
           "defaultConfiguration": "development"
@@ -69,7 +69,7 @@
         "extract-i18n": {
           "builder": "@angular-devkit/build-angular:extract-i18n",
           "options": {
-            "buildTarget": "swiver-ia-frontend:build"
+            "buildTarget": "finansee-frontend:build"
           }
         },
         "test": {
@@ -85,5 +85,8 @@
         }
       }
     }
+  },
+  "cli": {
+    "analytics": "88fe96d9-8570-4936-a5a2-2c9b38117eeb"
   }
 }

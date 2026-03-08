@@ -1,25 +1,37 @@
 import { DataTypes, Model, Optional } from 'sequelize';
 import { sequelize } from '../config/database';
+import type { User } from './user.model';
+import type { Tenant } from './tenant.model';
+import type { Role } from './role.model';
+import type { CustomRole } from './custom-role.model';
 
 interface UserTenantAttributes {
   id: string;
   userId: string;
   tenantId: string;
   roleId: string;
+  customRoleId?: string;
   createdAt?: Date;
   updatedAt?: Date;
 }
 
-interface UserTenantCreationAttributes extends Optional<UserTenantAttributes, 'id'> {}
+interface UserTenantCreationAttributes extends Optional<UserTenantAttributes, 'id' | 'customRoleId'> {}
 
 class UserTenant extends Model<UserTenantAttributes, UserTenantCreationAttributes> implements UserTenantAttributes {
-  public id!: string;
-  public userId!: string;
-  public tenantId!: string;
-  public roleId!: string;
+  declare id: string;
+  declare userId: string;
+  declare tenantId: string;
+  declare roleId: string;
+  declare customRoleId?: string;
 
-  public readonly createdAt!: Date;
-  public readonly updatedAt!: Date;
+  declare readonly createdAt: Date;
+  declare readonly updatedAt: Date;
+
+  // Association properties
+  declare readonly user?: User;
+  declare readonly tenant?: Tenant;
+  declare readonly role?: Role;
+  declare readonly customRole?: CustomRole;
 }
 
 UserTenant.init(
@@ -50,16 +62,30 @@ UserTenant.init(
     roleId: {
       type: DataTypes.UUID,
       allowNull: false,
+      field: 'role_id',
       references: {
         model: 'roles',
         key: 'id',
       },
+    },
+    customRoleId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: 'custom_role_id',
+      references: {
+        model: 'custom_roles',
+        key: 'id',
+      },
+      onDelete: 'SET NULL',
     },
   },
   {
     sequelize,
     tableName: 'user_tenants',
     modelName: 'UserTenant',
+    underscored: true,
+    timestamps: true,
+    paranoid: true,
     indexes: [
       {
         unique: true,

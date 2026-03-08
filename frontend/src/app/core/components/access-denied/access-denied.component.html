@@ -1,0 +1,147 @@
+<div class="access-denied-container">
+  <div class="access-denied-card">
+    <!-- Icon -->
+    <div class="icon-container">
+      <span class="material-symbols-outlined block-icon">block</span>
+      <div class="warning-badge">
+        <span class="material-symbols-outlined">warning</span>
+      </div>
+    </div>
+
+    <!-- Main Message -->
+    <h1>Accès Refusé</h1>
+    <p class="subtitle">Vous n'avez pas les permissions nécessaires</p>
+
+    <!-- Details -->
+    <div class="details-box">
+      <div class="detail-item">
+        <span class="material-symbols-outlined">business</span>
+        <div>
+          <strong>Entreprise</strong>
+          <p>{{ currentTenant?.tenantName || 'Non sélectionnée' }}</p>
+        </div>
+      </div>
+
+      <div class="detail-item">
+        <span class="material-symbols-outlined">badge</span>
+        <div>
+          <strong>Votre rôle actuel</strong>
+          <p class="current-role">{{ currentRole || 'Aucun' }}</p>
+        </div>
+      </div>
+
+      <div class="detail-item">
+        <span class="material-symbols-outlined">admin_panel_settings</span>
+        <div>
+          <strong>Rôle requis</strong>
+          <p class="required-role">{{ requiredRole }}</p>
+        </div>
+      </div>
+
+      <div class="detail-item full-width">
+        <span class="material-symbols-outlined">lock</span>
+        <div>
+          <strong>Action tentée</strong>
+          <p>{{ attemptedAction }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info Message -->
+    <div class="info-banner">
+      <span class="material-symbols-outlined">info</span>
+      <div>
+        <strong>Que faire maintenant ?</strong>
+        <p>Si vous avez besoin d'accéder à cette fonctionnalité, contactez le Business Owner de {{ currentTenant?.tenantName || 'l\'entreprise' }} pour demander une élévation de privilèges.</p>
+      </div>
+    </div>
+
+    <!-- Permissions Grid -->
+    <div class="permissions-section">
+      <h3>
+        <span class="material-symbols-outlined">checklist</span>
+        Accès disponibles pour votre rôle ({{ currentRole }})
+      </h3>
+      
+      <div class="permissions-grid" *ngIf="currentRole === 'Accountant'">
+        <div class="permission-item available">
+          <span class="material-symbols-outlined">check_circle</span>
+          <span>Gérer les clients</span>
+        </div>
+        <div class="permission-item available">
+          <span class="material-symbols-outlined">check_circle</span>
+          <span>Créer et modifier des factures</span>
+        </div>
+        <div class="permission-item available">
+          <span class="material-symbols-outlined">check_circle</span>
+          <span>Gérer les dépenses</span>
+        </div>
+        <div class="permission-item available">
+          <span class="material-symbols-outlined">check_circle</span>
+          <span>Accéder au reporting</span>
+        </div>
+        <div class="permission-item available">
+          <span class="material-symbols-outlined">check_circle</span>
+          <span>Voir les alertes IA</span>
+        </div>
+        <div class="permission-item unavailable">
+          <span class="material-symbols-outlined">cancel</span>
+          <span>Gérer les utilisateurs</span>
+        </div>
+        <div class="permission-item unavailable">
+          <span class="material-symbols-outlined">cancel</span>
+          <span>Configuration entreprise</span>
+        </div>
+        <div class="permission-item unavailable">
+          <span class="material-symbols-outlined">cancel</span>
+          <span>Supprimer l'entreprise</span>
+        </div>
+      </div>
+
+      <div class="permissions-grid" *ngIf="currentRole === 'Team Member'">
+        <div class="permission-item available">
+          <span class="material-symbols-outlined">check_circle</span>
+          <span>Saisir des dépenses</span>
+        </div>
+        <div class="permission-item available">
+          <span class="material-symbols-outlined">check_circle</span>
+          <span>Consulter les documents</span>
+        </div>
+        <div class="permission-item available">
+          <span class="material-symbols-outlined">check_circle</span>
+          <span>Voir son tableau de bord</span>
+        </div>
+        <div class="permission-item unavailable">
+          <span class="material-symbols-outlined">cancel</span>
+          <span>Gérer les clients</span>
+        </div>
+        <div class="permission-item unavailable">
+          <span class="material-symbols-outlined">cancel</span>
+          <span>Créer des factures</span>
+        </div>
+        <div class="permission-item unavailable">
+          <span class="material-symbols-outlined">cancel</span>
+          <span>Voir le reporting</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="actions">
+      <button class="btn-secondary" (click)="goToHome()">
+        <span class="material-symbols-outlined">home</span>
+        Retour à l'Accueil
+      </button>
+      <button class="btn-primary" (click)="goToDashboard()">
+        <span class="material-symbols-outlined">dashboard</span>
+        Retour au Dashboard
+      </button>
+    </div>
+
+    <!-- Contact Button -->
+    <button class="contact-button" (click)="contactOwner()">
+      <span class="material-symbols-outlined">mail</span>
+      <span>Contacter le Business Owner</span>
+    </button>
+  </div>
+</div>

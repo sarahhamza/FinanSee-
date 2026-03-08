@@ -1,15 +1,22 @@
 import { Router } from 'express';
+import { UserController } from '../controllers/user.controller';
+import { authMiddleware } from '../middlewares/auth.middleware';
 
 const router = Router();
 
-// GET /api/users (_requires auth - list users in tenant)
-router.get('/', (_req, res) => {
-  res.status(501).json({ message: 'List users - To be implemented' });
-});
+// GET /api/users (requires auth - list users in tenant)
+router.get('/', authMiddleware, UserController.getTenantUsers);
 
-// PUT /api/users/:id/role (_requires auth - US-007)
-router.put('/:id/role', (_req, res) => {
-  res.status(501).json({ message: 'US-007: Update user role - To be implemented' });
-});
+// GET /api/users/roles (requires auth - get available roles)
+router.get('/roles', authMiddleware, UserController.getRoles);
+
+// PUT /api/users/:id/role (requires auth - US-007/US-020)
+router.put('/:id/role', authMiddleware, UserController.updateUserRole);
+
+// PUT /api/users/:id (requires auth - Update user profile)
+router.put('/:id', authMiddleware, UserController.updateProfile);
+
+// DELETE /api/users/:id (requires auth - US-21)
+router.delete('/:id', authMiddleware, UserController.removeUser);
 
 export default router;

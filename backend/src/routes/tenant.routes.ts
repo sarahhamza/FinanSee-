@@ -1,25 +1,22 @@
 import { Router } from 'express';
+import { TenantController } from '../controllers/tenant.controller';
+import { authMiddleware } from '../middlewares/auth.middleware';
 
 const router = Router();
 
 // POST /api/tenants (admin only - US-004)
-router.post('/', (_req, res) => {
-  res.status(501).json({ message: 'US-004: Create tenant - To be implemented' });
-});
+router.post('/', authMiddleware, TenantController.createTenant);
 
-// GET /api/tenants (admin only)
-router.get('/', (_req, res) => {
-  res.status(501).json({ message: 'List tenants - To be implemented' });
-});
+// GET /api/tenants (get user's tenants)
+router.get('/', authMiddleware, TenantController.getUserTenants);
 
-// GET /api/tenants/profile (_requires auth)
-router.get('/profile', (_req, res) => {
-  res.status(501).json({ message: 'US-005: Get tenant profile - To be implemented' });
-});
+// GET /api/tenants/:tenantId
+router.get('/:tenantId', authMiddleware, TenantController.getTenant);
 
-// PUT /api/tenants/profile (_requires auth - US-005)
-router.put('/profile', (_req, res) => {
-  res.status(501).json({ message: 'US-005: Update tenant profile - To be implemented' });
-});
+// PUT /api/tenants/:tenantId (US-005)
+router.put('/:tenantId', authMiddleware, TenantController.updateTenant);
+
+// GET /api/tenants/:tenantId/users
+router.get('/:tenantId/users', authMiddleware, TenantController.getTenantUsers);
 
 export default router;

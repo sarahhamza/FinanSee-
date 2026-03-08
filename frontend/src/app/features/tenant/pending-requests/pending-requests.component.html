@@ -1,0 +1,216 @@
+<div class="pending-requests-container">
+  <!-- Header -->
+  <div class="page-header">
+    <button class="back-button" (click)="goBack()">
+      <span class="material-symbols-outlined">arrow_back</span>
+    </button>
+    <div class="header-content">
+      <div class="header-left">
+        <span class="material-symbols-outlined header-icon">approval</span>
+        <div>
+          <h1>Gestion des Demandes de Rattachement</h1>
+          <p *ngIf="currentTenant">Entreprise : {{ currentTenant.tenantName }}</p>
+        </div>
+      </div>
+      <div class="header-stats">
+        <div class="stat-card">
+          <span class="material-symbols-outlined">pending_actions</span>
+          <div>
+            <div class="stat-label">Demandes en attente</div>
+            <div class="stat-value">{{ pendingCount }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading-state">
+    <div class="spinner-large"></div>
+    <p>Chargement des demandes...</p>
+  </div>
+
+  <!-- No Requests -->
+  <div *ngIf="!loading && requests.length === 0" class="empty-state">
+    <span class="material-symbols-outlined empty-icon">inbox</span>
+    <h2>Aucune demande en attente</h2>
+    <p>Vous n'avez aucune demande de rattachement en attente pour le moment.</p>
+    <button class="btn-primary" (click)="goBack()">
+      <span class="material-symbols-outlined">dashboard</span>
+      Retour au Dashboard
+    </button>
+  </div>
+
+  <!-- Requests List -->
+  <div *ngIf="!loading && requests.length > 0" class="requests-grid">
+    <div *ngFor="let request of requests" class="request-card" (click)="selectRequest(request)">
+      <div class="request-header">
+        <div class="request-time-badge">
+          <span class="material-symbols-outlined">schedule</span>
+          {{ getTimeSince(request.createdAt) }}
+        </div>
+        <span class="status-badge pending">En attente</span>
+      </div>
+
+      <div class="request-user">
+        <div class="user-avatar">
+          {{ request.user?.firstName?.charAt(0) }}{{ request.user?.lastName?.charAt(0) }}
+        </div>
+        <div class="user-info">
+          <h3>{{ request.user?.firstName }} {{ request.user?.lastName }}</h3>
+          <p class="user-email">
+            <span class="material-symbols-outlined">email</span>
+            {{ request.user?.email }}
+          </p>
+        </div>
+      </div>
+
+      <div class="request-role">
+        <span class="material-symbols-outlined">badge</span>
+        <div>
+          <strong>Rôle demandé</strong>
+          <p>{{ getRoleName(request.requestedRoleId || '') }}</p>
+        </div>
+      </div>
+
+      <div class="request-message" *ngIf="request.message">
+        <span class="material-symbols-outlined">chat_bubble</span>
+        <div>
+          <strong>Message</strong>
+          <p class="message-preview">{{ request.message }}</p>
+        </div>
+      </div>
+
+      <div class="request-actions-preview">
+        <button class="btn-small btn-accept">
+          <span class="material-symbols-outlined">check</span>
+          Accepter
+        </button>
+        <button class="btn-small btn-reject">
+          <span class="material-symbols-outlined">close</span>
+          Refuser
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Request Detail Modal -->
+  <div *ngIf="selectedRequest" class="modal-overlay" (click)="closeDetail()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>
+          <span class="material-symbols-outlined">description</span>
+          Détails de la Demande
+        </h2>
+        <button class="close-button" (click)="closeDetail()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Request Info -->
+        <div class="detail-section">
+          <h3>
+            <span class="material-symbols-outlined">person</span>
+            Informations du Demandeur
+          </h3>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <strong>Nom complet</strong>
+              <p>{{ selectedRequest.user?.firstName }} {{ selectedRequest.user?.lastName }}</p>
+            </div>
+            <div class="detail-item">
+              <strong>Email</strong>
+              <p>{{ selectedRequest.user?.email }}</p>
+            </div>
+            <div class="detail-item" *ngIf="selectedRequest.user?.createdAt">
+              <strong>Compte créé le</strong>
+              <p>{{ selectedRequest.user?.createdAt | date:'dd/MM/yyyy' }}</p>
+            </div>
+          </div>
+
+          <!-- Automatic Verifications -->
+          <div class="verification-section">
+            <h4>Vérifications automatiques</h4>
+            <div class="verification-list">
+              <div class="verification-item success">
+                <span class="material-symbols-outlined">check_circle</span>
+                <span>Email valide</span>
+              </div>
+              <div class="verification-item success">
+                <span class="material-symbols-outlined">check_circle</span>
+                <span>Compte vérifié</span>
+              </div>
+              <div class="verification-item success">
+                <span class="material-symbols-outlined">check_circle</span>
+                <span>Aucune autre demande en attente</span>
+              </div>
+              <div class="verification-item warning" *ngIf="selectedRequest.user?.createdAt && isNewUser(selectedRequest.user?.createdAt!)">
+                <span class="material-symbols-outlined">warning</span>
+                <span>Nouvel utilisateur (moins de 24h)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Request Details -->
+        <div class="detail-section">
+          <h3>
+            <span class="material-symbols-outlined">assignment</span>
+            Détails de la Demande
+          </h3>
+          <div class="detail-item">
+            <strong>Rôle souhaité</strong>
+            <p class="role-name">{{ getRoleName(selectedRequest.requestedRoleId || '') }}</p>
+          </div>
+          <div class="detail-item" *ngIf="selectedRequest.message">
+            <strong>Message</strong>
+            <p class="message-full">{{ selectedRequest.message }}</p>
+          </div>
+        </div>
+
+        <!-- Role Selection -->
+        <div class="detail-section">
+          <h3>
+            <span class="material-symbols-outlined">admin_panel_settings</span>
+            Rôle à Attribuer
+          </h3>
+          <select [(ngModel)]="selectedRole" class="role-select">
+            <option *ngFor="let role of availableRoles" [value]="role.id">
+              {{ role.name }} - {{ role.description }}
+            </option>
+          </select>
+
+          <!-- Permissions Display -->
+          <div class="permissions-display" *ngIf="selectedRole">
+            <h4>Permissions pour ce rôle :</h4>
+            <div class="permissions-grid">
+              <div *ngFor="let permission of getRolePermissions(selectedRole)" class="permission-item">
+                <span class="material-symbols-outlined">check</span>
+                <span>{{ permission }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Error Message -->
+        <div *ngIf="errorMessage" class="error-message">
+          <span class="material-symbols-outlined">error</span>
+          <span>{{ errorMessage }}</span>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-secondary" (click)="rejectRequest()" [disabled]="processing">
+          <span class="material-symbols-outlined">close</span>
+          Refuser
+        </button>
+        <button class="btn-primary" (click)="acceptRequest()" [disabled]="processing || !selectedRole">
+          <span *ngIf="!processing" class="material-symbols-outlined">check</span>
+          <span *ngIf="processing" class="spinner"></span>
+          {{ processing ? 'Traitement...' : 'Accepter' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

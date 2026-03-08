@@ -1,40 +1,92 @@
+
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { ReactiveFormsModule, FormBuilder, Validators, FormGroup } from '@angular/forms';
+import { AuthService } from '../../../core/services/auth.service';
+import { TenantService } from '../../../core/services/tenant.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, RouterLink],
-  template: `
-    <div class="auth-container">
-      <div class="auth-card">
-        <h2>Connexion</h2>
-        <p>US-002 : Formulaire de connexion à implémenter</p>
-        <a routerLink="/register">Créer un compte</a> |
-        <a routerLink="/forgot-password">Mot de passe oublié ?</a>
-      </div>
-    </div>
-  `,
-  styles: [`
-    .auth-container {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 60vh;
-    }
-    .auth-card {
-      background: white;
-      padding: 2rem;
-      border-radius: 8px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-      max-width: 400px;
-      width: 100%;
-    }
-    h2 {
-      margin-top: 0;
-      color: #667eea;
-    }
-  `]
+  imports: [CommonModule, ReactiveFormsModule],
+  templateUrl: './login.component.html',
 })
-export class LoginComponent {}
+export class LoginComponent {
+  loginForm: FormGroup;
+  loading = false;
+  showPassword = false;
+  errorMessage = '';
+
+  constructor(
+    private fb: FormBuilder,
+    private router: Router,
+    private authService: AuthService,
+    private tenantService: TenantService
+  ) {
+    this.loginForm = this.fb.group({
+      email: ['', [Validators.required, Validators.email]],
+      password: ['', Validators.required],
+      rememberMe: [false],
+    });
+  }
+
+  togglePassword() {
+    this.showPassword = !this.showPassword;
+  }
+
+  goBack() {
+    this.router.navigate(['/']);
+  }
+
+  goToRegister() {
+    this.router.navigate(['/register']);
+  }
+
+  goToForgotPassword() {
+    this.router.navigate(['/forgot-password']);
+  }
+
+  onSubmit() {
+    if (this.loginForm.invalid) {
+      this.loginForm.markAllAsTouched();
+      return;
+    }
+    
+    this.loading = true;
+    this.errorMessage = '';
+    
+    const { email, password } = this.loginForm.value;
+    
+    this.authService.login(email, password).subscribe({
+      next: (response) => {
+        // Sauvegarder le token et les informations utilisateur
+        localStorage.setItem('access_token', response.accessToken);
+        if (response.refreshToken) {
+          localStorage.setItem('refresh_token', response.refreshToken);
+        }
+        localStorage.setItem('user', JSON.stringify(response.user));
+        
+        // Charger les tenants du nouvel utilisateur
+        this.tenantService.loadUserTenants().subscribe({
+          next: () => {
+            this.loading = false;
+            // Rediriger vers /home après connexion réussie
+            this.router.navigate(['/home']);
+          },
+          error: (err) => {
+            console.error('Error loading tenants:', err);
+            this.loading = false;
+            // Rediriger quand même vers /home
+            this.router.navigate(['/home']);
+          }
+        });
+      },
+      error: (error) => {
+        this.loading = false;
+        this.errorMessage = error.error?.error || 'Une erreur est survenue lors de la connexion';
+        console.error('Login error:', error);
+      }
+    });
+  }
+}

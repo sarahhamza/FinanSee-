@@ -1,39 +1,81 @@
+
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { ReactiveFormsModule, FormBuilder, Validators, FormGroup } from '@angular/forms';
+import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [CommonModule, RouterLink],
-  template: `
-    <div class="auth-container">
-      <div class="auth-card">
-        <h2>Inscription</h2>
-        <p>US-001 : Formulaire d'inscription à implémenter</p>
-        <a routerLink="/login">Déjà un compte ? Se connecter</a>
-      </div>
-    </div>
-  `,
-  styles: [`
-    .auth-container {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 60vh;
-    }
-    .auth-card {
-      background: white;
-      padding: 2rem;
-      border-radius: 8px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-      max-width: 400px;
-      width: 100%;
-    }
-    h2 {
-      margin-top: 0;
-      color: #667eea;
-    }
-  `]
+  imports: [CommonModule, ReactiveFormsModule],
+  templateUrl: './register.component.html',
 })
-export class RegisterComponent {}
+export class RegisterComponent {
+  registerForm: FormGroup;
+  loading = false;
+  showPassword = false;
+  errorMessage = '';
+  successMessage = '';
+
+  constructor(
+    private fb: FormBuilder,
+    private router: Router,
+    private authService: AuthService
+  ) {
+    this.registerForm = this.fb.group({
+      firstName: ['', Validators.required],
+      lastName: ['', Validators.required],
+      email: ['', [Validators.required, Validators.email]],
+      password: ['', [Validators.required, Validators.minLength(8)]],
+      terms: [false, Validators.requiredTrue],
+    });
+  }
+
+  togglePassword() {
+    this.showPassword = !this.showPassword;
+  }
+
+  goBack() {
+    this.router.navigate(['/']);
+  }
+
+  goToLogin() {
+    this.router.navigate(['/login']);
+  }
+
+  onSubmit() {
+    if (this.registerForm.invalid) {
+      this.registerForm.markAllAsTouched();
+      return;
+    }
+    
+    this.loading = true;
+    this.errorMessage = '';
+    this.successMessage = '';
+    
+    const { firstName, lastName, email, password } = this.registerForm.value;
+    
+    this.authService.register({
+      firstName,
+      lastName,
+      email,
+      password
+    }).subscribe({
+      next: (response) => {
+        this.loading = false;
+        this.successMessage = 'Inscription réussie ! Un email de vérification a été envoyé.';
+        
+        // Rediriger vers login après 2 secondes
+        setTimeout(() => {
+          this.router.navigate(['/login']);
+        }, 2000);
+      },
+      error: (error) => {
+        this.loading = false;
+        this.errorMessage = error.error?.error || 'Une erreur est survenue lors de l\'inscription';
+        console.error('Registration error:', error);
+      }
+    });
+  }
+}

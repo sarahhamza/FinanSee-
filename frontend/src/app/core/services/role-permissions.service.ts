@@ -1,0 +1,587 @@
+import { Injectable } from '@angular/core';
+
+export interface MenuItem {
+  label: string;
+  icon: string;
+  route?: string;
+  action?: () => void;
+  badge?: number;
+  hidden?: boolean;
+  divider?: boolean;
+  dividerLabel?: string;
+}
+
+export interface MenuPermissions {
+  // Navigation de base
+  canAccessHome: boolean;
+  canAccessDashboard: boolean;
+  
+  // Entreprise
+  canJoinCompany: boolean;
+  canViewMyRequests: boolean;
+  canViewReceivedRequests: boolean;
+  canCreateCompany: boolean;
+  
+  // Gestion financière
+  canManageInvoices: boolean;
+  canManageQuotes: boolean;
+  canManageExpenses: boolean;
+  canViewPersonalExpenses: boolean;
+  
+  // Gestion d'équipe et clients
+  canManageUsers: boolean;
+  canInviteUsers: boolean;
+  canManageRoles: boolean;
+  canViewTeam: boolean;
+  canViewClients: boolean;
+  canManageClients: boolean;
+  
+  // Analyses et rapports
+  canViewReports: boolean;
+  canViewFinancialReports: boolean;
+  canViewAllReports: boolean;
+  
+  // IA et alertes
+  canViewAIAlerts: boolean;
+  canUseAIFeatures: boolean;
+  
+  // Tâches
+  canViewTasks: boolean;
+  canManageTasks: boolean;
+  
+  // Configuration
+  canAccessSettings: boolean;
+  canConfigureCompany: boolean;
+  canDeleteCompany: boolean;
+  
+  // Platform Admin
+  isPlatformAdmin: boolean;
+  canManageTenants: boolean;
+  canViewLogs: boolean;
+}
+
+@Injectable({
+  providedIn: 'root'
+})
+export class RolePermissionsService {
+  private rolePermissionsMap: { [role: string]: MenuPermissions } = {
+    // USER sans entreprise
+    'NO_TENANT': {
+      canAccessHome: true,
+      canAccessDashboard: false,
+      canJoinCompany: true,
+      canViewMyRequests: true,
+      canViewReceivedRequests: false,
+      canCreateCompany: true,
+      canManageInvoices: false,
+      canManageQuotes: false,
+      canManageExpenses: false,
+      canViewPersonalExpenses: false,
+      canManageUsers: false,
+      canInviteUsers: false,
+      canManageRoles: false,
+      canViewTeam: false,
+      canViewClients: false,
+      canManageClients: false,
+      canViewReports: false,
+      canViewFinancialReports: false,
+      canViewAllReports: false,
+      canViewAIAlerts: false,
+      canUseAIFeatures: false,
+      canViewTasks: false,
+      canManageTasks: false,
+      canAccessSettings: true,
+      canConfigureCompany: false,
+      canDeleteCompany: false,
+      isPlatformAdmin: false,
+      canManageTenants: false,
+      canViewLogs: false
+    },
+    
+    // TEAM MEMBER
+    'Team Member': {
+      canAccessHome: true,
+      canAccessDashboard: true,
+      canJoinCompany: false,
+      canViewMyRequests: false,
+      canViewReceivedRequests: false,
+      canCreateCompany: false,
+      canManageInvoices: false,
+      canManageQuotes: false,
+      canManageExpenses: false,
+      canViewPersonalExpenses: true,
+      canManageUsers: false,
+      canInviteUsers: false,
+      canManageRoles: false,
+      canViewTeam: false,
+      canViewClients: true,
+      canManageClients: false,
+      canViewReports: false,
+      canViewFinancialReports: false,
+      canViewAllReports: false,
+      canViewAIAlerts: false,
+      canUseAIFeatures: false,
+      canViewTasks: true,
+      canManageTasks: false,
+      canAccessSettings: true,
+      canConfigureCompany: false,
+      canDeleteCompany: false,
+      isPlatformAdmin: false,
+      canManageTenants: false,
+      canViewLogs: false
+    },
+    
+    // ACCOUNTANT
+    'Accountant': {
+      canAccessHome: true,
+      canAccessDashboard: true,
+      canJoinCompany: false,
+      canViewMyRequests: false,
+      canViewReceivedRequests: false,
+      canCreateCompany: false,
+      canManageInvoices: true,
+      canManageQuotes: true,
+      canManageExpenses: true,
+      canViewPersonalExpenses: true,
+      canManageUsers: false,
+      canInviteUsers: false,
+      canManageRoles: false,
+      canViewTeam: false,
+      canViewClients: true,
+      canManageClients: true,
+      canViewReports: true,
+      canViewFinancialReports: true,
+      canViewAllReports: true,
+      canViewAIAlerts: true,
+      canUseAIFeatures: true,
+      canViewTasks: true,
+      canManageTasks: false,
+      canAccessSettings: true,
+      canConfigureCompany: false,
+      canDeleteCompany: false,
+      isPlatformAdmin: false,
+      canManageTenants: false,
+      canViewLogs: false
+    },
+    
+    // BUSINESS ADMIN
+    'Business Admin': {
+      canAccessHome: true,
+      canAccessDashboard: true,
+      canJoinCompany: false,
+      canViewMyRequests: false,
+      canViewReceivedRequests: true,
+      canCreateCompany: false,
+      canManageInvoices: true,
+      canManageQuotes: true,
+      canManageExpenses: true,
+      canViewPersonalExpenses: true,
+      canManageUsers: true,
+      canInviteUsers: true,
+      canManageRoles: true,
+      canViewTeam: true,
+      canViewClients: true,
+      canManageClients: true,
+      canViewReports: true,
+      canViewFinancialReports: true,
+      canViewAllReports: true,
+      canViewAIAlerts: true,
+      canUseAIFeatures: true,
+      canViewTasks: true,
+      canManageTasks: true,
+      canAccessSettings: true,
+      canConfigureCompany: false,
+      canDeleteCompany: false,
+      isPlatformAdmin: false,
+      canManageTenants: false,
+      canViewLogs: false
+    },
+    
+    // BUSINESS OWNER
+    'Business Owner': {
+      canAccessHome: true,
+      canAccessDashboard: true,
+      canJoinCompany: false,
+      canViewMyRequests: false,
+      canViewReceivedRequests: true,
+      canCreateCompany: false,
+      canManageInvoices: true,
+      canManageQuotes: true,
+      canManageExpenses: true,
+      canViewPersonalExpenses: true,
+      canManageUsers: true,
+      canInviteUsers: true,
+      canManageRoles: true,
+      canViewTeam: true,
+      canViewClients: true,
+      canManageClients: true,
+      canViewReports: true,
+      canViewFinancialReports: true,
+      canViewAllReports: true,
+      canViewAIAlerts: true,
+      canUseAIFeatures: true,
+      canViewTasks: true,
+      canManageTasks: true,
+      canAccessSettings: true,
+      canConfigureCompany: true,
+      canDeleteCompany: true,
+      isPlatformAdmin: false,
+      canManageTenants: false,
+      canViewLogs: false
+    },
+    
+    // PLATFORM ADMIN
+    'Platform Admin': {
+      canAccessHome: true,
+      canAccessDashboard: true,
+      canJoinCompany: false,
+      canViewMyRequests: false,
+      canViewReceivedRequests: false,
+      canCreateCompany: false,
+      canManageInvoices: true,
+      canManageQuotes: true,
+      canManageExpenses: true,
+      canViewPersonalExpenses: true,
+      canManageUsers: true,
+      canInviteUsers: true,
+      canManageRoles: true,
+      canViewTeam: true,
+      canViewClients: true,
+      canManageClients: true,
+      canViewReports: true,
+      canViewFinancialReports: true,
+      canViewAllReports: true,
+      canViewAIAlerts: true,
+      canUseAIFeatures: true,
+      canViewTasks: true,
+      canManageTasks: true,
+      canAccessSettings: true,
+      canConfigureCompany: true,
+      canDeleteCompany: true,
+      isPlatformAdmin: true,
+      canManageTenants: true,
+      canViewLogs: true
+    }
+  };
+
+  constructor() {}
+
+  /**
+   * Get permissions for a specific role
+   */
+  getPermissions(roleName: string | null, hasTenant: boolean): MenuPermissions {
+    if (!hasTenant && roleName !== 'Platform Admin') {
+      return this.rolePermissionsMap['NO_TENANT'];
+    }
+    
+    return this.rolePermissionsMap[roleName || 'NO_TENANT'] || this.rolePermissionsMap['NO_TENANT'];
+  }
+
+  /**
+   * Build menu items based on permissions
+   */
+  buildMenu(permissions: MenuPermissions, pendingCount: number = 0, receivedCount: number = 0): MenuItem[] {
+    const menu: MenuItem[] = [];
+
+    // Accueil (toujours visible)
+    if (permissions.canAccessHome) {
+      menu.push({
+        label: 'Accueil',
+        icon: 'home',
+        route: '/home'
+      });
+    }
+
+    // Dashboard (si tenant)
+    if (permissions.canAccessDashboard) {
+      menu.push({
+        label: 'Dashboard',
+        icon: 'dashboard',
+        route: '/dashboard'
+      });
+    }
+
+    // Section Entreprise
+    if (permissions.canJoinCompany || permissions.canViewMyRequests || permissions.canViewReceivedRequests) {
+      menu.push({
+        label: '',
+        icon: '',
+        divider: true,
+        dividerLabel: 'Entreprise'
+      });
+
+      if (permissions.canJoinCompany) {
+        menu.push({
+          label: 'Rejoindre',
+          icon: 'search',
+          route: '/tenant/join'
+        });
+      }
+
+      if (permissions.canViewMyRequests) {
+        menu.push({
+          label: 'Mes demandes',
+          icon: 'pending_actions',
+          route: '/tenant/my-requests',
+          badge: pendingCount
+        });
+      }
+
+      if (permissions.canViewReceivedRequests) {
+        menu.push({
+          label: 'Demandes reçues',
+          icon: 'approval',
+          route: '/dashboard/pending-requests',
+          badge: receivedCount
+        });
+      }
+    }
+
+    // Section Gestion (si tenant et permissions)
+    if (permissions.canAccessDashboard && (
+      permissions.canManageInvoices ||
+      permissions.canManageExpenses ||
+      permissions.canViewPersonalExpenses ||
+      permissions.canViewClients ||
+      permissions.canViewReports
+    )) {
+      menu.push({
+        label: '',
+        icon: '',
+        divider: true,
+        dividerLabel: 'Gestion'
+      });
+
+      // Factures et Devis (Accountant, Business Admin, Business Owner)
+      if (permissions.canManageInvoices) {
+        menu.push({
+          label: 'Factures',
+          icon: 'receipt_long',
+          route: '/invoices'
+        });
+        menu.push({
+          label: 'Devis',
+          icon: 'description',
+          route: '/quotes'
+        });
+      }
+
+      // Dépenses
+      if (permissions.canManageExpenses) {
+        menu.push({
+          label: 'Dépenses',
+          icon: 'credit_card',
+          route: '/expenses'
+        });
+      } else if (permissions.canViewPersonalExpenses) {
+        menu.push({
+          label: 'Mes dépenses',
+          icon: 'credit_card',
+          route: '/my-expenses'
+        });
+      }
+
+      // Clients
+      if (permissions.canManageClients) {
+        menu.push({
+          label: 'Clients',
+          icon: 'business',
+          route: '/clients'
+        });
+      } else if (permissions.canViewClients) {
+        menu.push({
+          label: 'Clients',
+          icon: 'business',
+          route: '/clients/view'
+        });
+      }
+
+      // Rapports et Analyses
+      if (permissions.canViewFinancialReports) {
+        menu.push({
+          label: 'Analyses',
+          icon: 'analytics',
+          route: '/reports'
+        });
+      }
+
+      // Tâches (Team Member et +)
+      if (permissions.canViewTasks) {
+        menu.push({
+          label: 'Tâches',
+          icon: 'task_alt',
+          route: '/tasks'
+        });
+      }
+    }
+
+    // Section Équipe (Business Admin, Business Owner)
+    if (permissions.canManageUsers || permissions.canViewTeam) {
+      menu.push({
+        label: '',
+        icon: '',
+        divider: true,
+        dividerLabel: 'Équipe'
+      });
+
+      menu.push({
+        label: 'Membres',
+        icon: 'group',
+        route: '/team'
+      });
+
+      if (permissions.canInviteUsers) {
+        menu.push({
+          label: 'Inviter',
+          icon: 'person_add',
+          route: '/team/invite'
+        });
+      }
+
+      if (permissions.canManageRoles) {
+        menu.push({
+          label: 'Rôles',
+          icon: 'shield',
+          route: '/roles'
+        });
+      }
+    }
+
+    // Section IA (Accountant et +)
+    if (permissions.canViewAIAlerts) {
+      menu.push({
+        label: '',
+        icon: '',
+        divider: true,
+        dividerLabel: 'Intelligence AI'
+      });
+
+      menu.push({
+        label: 'Alertes IA',
+        icon: 'psychology',
+        route: '/ai/alerts'
+      });
+
+      menu.push({
+        label: 'Assistant IA',
+        icon: 'smart_toy',
+        route: '/ai/assistant'
+      });
+    }
+
+    // Section Platform Admin
+    if (permissions.isPlatformAdmin) {
+      menu.push({
+        label: '',
+        icon: '',
+        divider: true,
+        dividerLabel: 'Administration Platform'
+      });
+
+      menu.push({
+        label: 'Toutes les entreprises',
+        icon: 'apartment',
+        route: '/admin/tenants'
+      });
+
+      menu.push({
+        label: 'Logs système',
+        icon: 'feed',
+        route: '/admin/logs'
+      });
+
+      menu.push({
+        label: 'Métriques',
+        icon: 'monitor_heart',
+        route: '/admin/metrics'
+      });
+    }
+
+    // Spacer avant paramètres
+    menu.push({
+      label: '',
+      icon: '',
+      divider: true,
+      hidden: true
+    });
+
+    // Section Paramètres
+    if (permissions.canAccessSettings) {
+      menu.push({
+        label: '',
+        icon: '',
+        divider: true,
+        dividerLabel: 'Paramètres'
+      });
+
+      // Profile - available to all authenticated users
+      menu.push({
+        label: 'Mon profil',
+        icon: 'person',
+        route: '/settings/profile'
+      });
+
+      // Change password - available to all authenticated users
+      menu.push({
+        label: 'Mot de passe',
+        icon: 'lock',
+        route: '/settings/password'
+      });
+
+      // Company settings - Business Owner & Business Admin only
+      if (permissions.canConfigureCompany) {
+        menu.push({
+          label: 'Configuration entreprise',
+          icon: 'business_center',
+          route: '/settings/company'
+        });
+      }
+
+      // User management - Business Owner & Business Admin only
+      if (permissions.canManageUsers) {
+        menu.push({
+          label: 'Gestion utilisateurs',
+          icon: 'manage_accounts',
+          route: '/settings/users'
+        });
+      }
+    }
+
+    return menu;
+  }
+
+  /**
+   * Check if user can access a specific route
+   */
+  canAccessRoute(route: string, permissions: MenuPermissions): boolean {
+    const routePermissionMap: { [key: string]: boolean } = {
+      '/home': permissions.canAccessHome,
+      '/dashboard': permissions.canAccessDashboard,
+      '/tenant/join': permissions.canJoinCompany,
+      '/tenant/my-requests': permissions.canViewMyRequests,
+      '/dashboard/pending-requests': permissions.canViewReceivedRequests,
+      '/invoices': permissions.canManageInvoices,
+      '/quotes': permissions.canManageQuotes,
+      '/expenses': permissions.canManageExpenses,
+      '/my-expenses': permissions.canViewPersonalExpenses,
+      '/clients': permissions.canManageClients || permissions.canViewClients,
+      '/reports': permissions.canViewReports,
+      '/tasks': permissions.canViewTasks,
+      '/team': permissions.canViewTeam || permissions.canManageUsers,
+      '/team/invite': permissions.canInviteUsers,
+      '/roles': permissions.canManageRoles,
+      '/ai/alerts': permissions.canViewAIAlerts,
+      '/ai/assistant': permissions.canUseAIFeatures,
+      '/admin/tenants': permissions.canManageTenants,
+      '/admin/logs': permissions.canViewLogs,
+      '/admin/metrics': permissions.canViewLogs,
+      '/settings': permissions.canAccessSettings,
+      '/settings/profile': permissions.canAccessSettings,
+      '/settings/password': permissions.canAccessSettings,
+      '/settings/company': permissions.canConfigureCompany,
+      '/settings/users': permissions.canManageUsers
+    };
+
+    return routePermissionMap[route] || false;
+  }
+}

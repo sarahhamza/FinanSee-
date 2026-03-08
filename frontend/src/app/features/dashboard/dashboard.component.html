@@ -1,0 +1,290 @@
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,300,0,0" rel="stylesheet" />
+
+<!-- Dashboard moderne et réactif avec palette cohérente -->
+<div class="dashboard-wrapper">
+  <!-- Empty State -->
+  <div *ngIf="!currentTenant" class="empty-state">
+    <div class="empty-icon">
+      <span class="material-symbols-outlined">business</span>
+    </div>
+    <h2>Aucune entreprise sélectionnée</h2>
+    <p>Sélectionnez une entreprise dans le menu pour accéder au dashboard</p>
+    <button class="btn-primary" (click)="router.navigate(['/home'])">
+      <span class="material-symbols-outlined">home</span>
+      Retour à l'accueil
+    </button>
+  </div>
+
+  <!-- Main Dashboard -->
+  <div *ngIf="currentTenant" class="dashboard">
+    <!-- Welcome Header -->
+    <div class="welcome-section">
+      <div>
+        <h1>Bienvenue, {{ userName }} 👋</h1>
+        <p>{{ currentTenant.tenantName }} • {{ currentTenant.roleName }}</p>
+      </div>
+      <div class="actions">
+        <button class="btn-primary">
+          <span class="material-symbols-outlined">add</span>
+          Nouvelle facture
+        </button>
+        <button class="btn-secondary">
+          <span class="material-symbols-outlined">receipt</span>
+          Ajouter dépense
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+      <!-- Revenue -->
+      <div class="kpi-card primary">
+        <div class="kpi-header">
+          <div class="kpi-icon">
+            <span class="material-symbols-outlined">trending_up</span>
+          </div>
+          <span>Chiffre d'affaires</span>
+        </div>
+        <div class="kpi-value">124 580 €</div>
+        <div class="kpi-change positive">
+          <span class="material-symbols-outlined">arrow_upward</span>
+          +12.5% vs mois dernier
+        </div>
+        <div class="mini-chart">
+          <span style="height: 50%"></span>
+          <span style="height: 65%"></span>
+          <span style="height: 55%"></span>
+          <span style="height: 80%"></span>
+          <span style="height: 90%"></span>
+          <span style="height: 100%"></span>
+        </div>
+      </div>
+
+      <!-- Expenses -->
+      <div class="kpi-card secondary">
+        <div class="kpi-header">
+          <div class="kpi-icon">
+            <span class="material-symbols-outlined">credit_card</span>
+          </div>
+          <span>Dépenses</span>
+        </div>
+        <div class="kpi-value">38 240 €</div>
+        <div class="kpi-change negative">
+          <span class="material-symbols-outlined">arrow_downward</span>
+          +8.3% vs mois dernier
+        </div>
+        <div class="mini-chart">
+          <span style="height: 75%"></span>
+          <span style="height: 60%"></span>
+          <span style="height: 70%"></span>
+          <span style="height: 90%"></span>
+          <span style="height: 80%"></span>
+          <span style="height: 100%"></span>
+        </div>
+      </div>
+
+      <!-- Profit -->
+      <div class="kpi-card success">
+        <div class="kpi-header">
+          <div class="kpi-icon">
+            <span class="material-symbols-outlined">account_balance_wallet</span>
+          </div>
+          <span>Bénéfice net</span>
+        </div>
+        <div class="kpi-value">86 340 €</div>
+        <div class="kpi-change positive">
+          <span class="material-symbols-outlined">arrow_upward</span>
+          +15.8% vs mois dernier
+        </div>
+        <div class="mini-chart">
+          <span style="height: 55%"></span>
+          <span style="height: 60%"></span>
+          <span style="height: 58%"></span>
+          <span style="height: 75%"></span>
+          <span style="height: 88%"></span>
+          <span style="height: 100%"></span>
+        </div>
+      </div>
+
+      <!-- AI Alerts -->
+      <div class="kpi-card alert">
+        <div class="kpi-header">
+          <div class="kpi-icon pulse-animation">
+            <span class="material-symbols-outlined">psychology</span>
+          </div>
+          <span>Alertes IA</span>
+        </div>
+        <div class="kpi-value">3</div>
+        <div class="alert-badges">
+          <span class="alert-badge critical">Anomalie détectée</span>
+          <span class="alert-badge warning">Dépense inhabituelle</span>
+          <span class="alert-badge info">Recommandation</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Content Grid -->
+    <div class="content-grid">
+      <!-- Recent Invoices -->
+      <div class="card">
+        <div class="card-header">
+          <h3>
+            <span class="material-symbols-outlined">receipt_long</span>
+            Factures récentes
+          </h3>
+          <a href="#" class="link-primary">Voir tout →</a>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Client</th>
+                <th>Montant</th>
+                <th>Date</th>
+                <th>Statut</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <div class="client">
+                    <div class="avatar">AC</div>
+                    <span>Acme Corporation</span>
+                  </div>
+                </td>
+                <td><strong>5 200 €</strong></td>
+                <td>05/03/2026</td>
+                <td><span class="status-badge success">Payée</span></td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="client">
+                    <div class="avatar">TD</div>
+                    <span>TechDev SARL</span>
+                  </div>
+                </td>
+                <td><strong>8 750 €</strong></td>
+                <td>03/03/2026</td>
+                <td><span class="status-badge pending">En attente</span></td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="client">
+                    <div class="avatar">GI</div>
+                    <span>Global Industries</span>
+                  </div>
+                </td>
+                <td><strong>12 400 €</strong></td>
+                <td>01/03/2026</td>
+                <td><span class="status-badge success">Payée</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Cash Flow Chart -->
+      <div class="card">
+        <div class="card-header">
+          <h3>
+            <span class="material-symbols-outlined">show_chart</span>
+            Flux de trésorerie
+          </h3>
+          <select class="select-input">
+            <option>Ce mois</option>
+            <option>3 derniers mois</option>
+            <option>Cette année</option>
+          </select>
+        </div>
+        <div class="chart-container">
+          <div class="chart-bars">
+            <span style="height: 40%"></span>
+            <span style="height: 55%"></span>
+            <span style="height: 50%"></span>
+            <span style="height: 70%"></span>
+            <span style="height: 85%"></span>
+            <span style="height: 95%"></span>
+            <span style="height: 80%"></span>
+            <span style="height: 90%"></span>
+            <span style="height: 100%"></span>
+          </div>
+          <div class="chart-labels">
+            <span>Jan</span>
+            <span>Fév</span>
+            <span>Mar</span>
+            <span>Avr</span>
+            <span>Mai</span>
+            <span>Juin</span>
+            <span>Juil</span>
+            <span>Août</span>
+            <span>Sep</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Grid -->
+    <div class="bottom-grid">
+      <!-- Team Activity -->
+      <div class="card">
+        <div class="card-header">
+          <h3>
+            <span class="material-symbols-outlined">group</span>
+            Activité de l'équipe
+          </h3>
+        </div>
+        <div class="activity-list">
+          <div class="activity-item">
+            <div class="activity-avatar">CM</div>
+            <div class="activity-content">
+              <div><strong>Camille Martin</strong> a créé une facture</div>
+              <div class="activity-time">Il y a 2 heures</div>
+            </div>
+          </div>
+          <div class="activity-item">
+            <div class="activity-avatar">JD</div>
+            <div class="activity-content">
+              <div><strong>Jean Dupont</strong> a ajouté une dépense</div>
+              <div class="activity-time">Il y a 4 heures</div>
+            </div>
+          </div>
+          <div class="activity-item">
+            <div class="activity-avatar">SL</div>
+            <div class="activity-content">
+              <div><strong>Sophie Laurent</strong> a validé un paiement</div>
+              <div class="activity-time">Hier à 16:30</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Links -->
+      <div class="card">
+        <div class="card-header">
+          <h3>
+            <span class="material-symbols-outlined">link</span>
+            Accès rapides
+          </h3>
+        </div>
+        <div class="quick-links-grid">
+          <a href="#" class="quick-link">
+            <span class="material-symbols-outlined">description</span>
+            <span>Créer facture</span>
+          </a>
+          <a href="#" class="quick-link">
+            <span class="material-symbols-outlined">credit_card</span>
+            <span>Ajouter dépense</span>
+          </a>
+          <a href="#" class="quick-link">
+            <span class="material-symbols-outlined">people</span>
+            <span>Gérer équipe</span>
+          </a>
+          <a href="#" class="quick-link">
+            <span class="material-symbols-outlined">settings</span>
+            <span>Paramètres</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

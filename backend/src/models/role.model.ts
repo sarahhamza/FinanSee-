@@ -12,12 +12,12 @@ interface RoleAttributes {
 interface RoleCreationAttributes extends Optional<RoleAttributes, 'id' | 'permissions'> {}
 
 class Role extends Model<RoleAttributes, RoleCreationAttributes> implements RoleAttributes {
-  public id!: string;
-  public name!: string;
-  public description?: string;
-  public permissions!: object;
+  declare id: string;
+  declare name: string;
+  declare description?: string;
+  declare permissions: object;
 
-  public readonly createdAt!: Date;
+  declare readonly createdAt: Date;
 }
 
 Role.init(
@@ -45,6 +45,7 @@ Role.init(
     sequelize,
     tableName: 'roles',
     modelName: 'Role',
+    underscored: true,
     timestamps: true,
     updatedAt: false,
   }

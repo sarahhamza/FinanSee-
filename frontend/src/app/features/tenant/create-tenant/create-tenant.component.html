@@ -1,0 +1,203 @@
+<div class="create-tenant-container">
+  <!-- Header -->
+  <div class="page-header">
+    <button class="back-button" (click)="cancel()">
+      <span class="material-symbols-outlined">arrow_back</span>
+    </button>
+    <div class="header-content">
+      <span class="material-symbols-outlined header-icon">add_business</span>
+      <div>
+        <h1>Créer une Entreprise</h1>
+        <p>Enregistrez votre entreprise sur Finansee</p>
+      </div>
+    </div>
+  </div>
+
+  <form [formGroup]="createForm" (ngSubmit)="createTenant()" class="create-form">
+    <!-- Logo Upload Section -->
+    <div class="form-section logo-section">
+      <h2>
+        <span class="material-symbols-outlined">image</span>
+        Logo de l'entreprise *
+      </h2>
+      
+      <div class="logo-upload-area" [class.has-image]="logoPreview">
+        <div *ngIf="!logoPreview" class="upload-placeholder" (click)="logoInput.click()">
+          <span class="material-symbols-outlined upload-icon">cloud_upload</span>
+          <p class="upload-label">Cliquez ou glissez pour télécharger</p>
+          <p class="upload-hint">PNG, JPG ou SVG (max. 5 Mo)</p>
+        </div>
+
+        <div *ngIf="logoPreview" class="logo-preview">
+          <img [src]="logoPreview" alt="Logo preview">
+          <button type="button" class="remove-logo-btn" (click)="removeLogo()">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+
+        <input 
+          #logoInput
+          type="file" 
+          accept="image/*" 
+          (change)="onLogoSelected($event)"
+          class="file-input"
+        >
+      </div>
+    </div>
+
+    <!-- Company Information -->
+    <div class="form-section">
+      <h2>
+        <span class="material-symbols-outlined">business</span>
+        Informations de l'entreprise
+      </h2>
+
+      <div class="form-row">
+        <div class="form-group full-width">
+          <label class="form-label">
+            <span class="material-symbols-outlined">badge</span>
+            <span>Nom de l'entreprise *</span>
+          </label>
+          <input 
+            type="text" 
+            formControlName="name"
+            class="form-input"
+            placeholder="Ex: CréaDesign"
+            [class.error]="createForm.get('name')?.invalid && createForm.get('name')?.touched"
+          >
+          <span class="error-message" *ngIf="createForm.get('name')?.invalid && createForm.get('name')?.touched">
+            Le nom de l'entreprise est obligatoire (min. 2 caractères)
+          </span>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            <span class="material-symbols-outlined">tag</span>
+            <span>SIRET *</span>
+          </label>
+          <input 
+            type="text" 
+            formControlName="siret"
+            (input)="formatSiret()"
+            class="form-input"
+            placeholder="123 456 789 01234"
+            maxlength="18"
+            [class.error]="createForm.get('siret')?.invalid && createForm.get('siret')?.touched"
+          >
+          <span class="error-message" *ngIf="createForm.get('siret')?.invalid && createForm.get('siret')?.touched">
+            Le SIRET doit contenir 14 chiffres
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <span class="material-symbols-outlined">phone</span>
+            <span>Téléphone</span>
+          </label>
+          <input 
+            type="tel" 
+            formControlName="phone"
+            class="form-input"
+            placeholder="01 23 45 67 89"
+            [class.error]="createForm.get('phone')?.invalid && createForm.get('phone')?.touched"
+          >
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group full-width">
+          <label class="form-label">
+            <span class="material-symbols-outlined">email</span>
+            <span>Email de contact</span>
+          </label>
+          <input 
+            type="email" 
+            formControlName="email"
+            class="form-input"
+            placeholder="contact@creadesign.com"
+            [class.error]="createForm.get('email')?.invalid && createForm.get('email')?.touched"
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- Address Section -->
+    <div class="form-section">
+      <h2>
+        <span class="material-symbols-outlined">location_on</span>
+        Adresse
+      </h2>
+
+      <div class="form-row">
+        <div class="form-group full-width">
+          <label class="form-label">
+            <span class="material-symbols-outlined">home</span>
+            <span>Adresse *</span>
+          </label>
+          <input 
+            type="text" 
+            formControlName="address"
+            class="form-input"
+            placeholder="15 rue des Lilas"
+            [class.error]="createForm.get('address')?.invalid && createForm.get('address')?.touched"
+          >
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            <span class="material-symbols-outlined">location_city</span>
+            <span>Ville *</span>
+          </label>
+          <input 
+            type="text" 
+            formControlName="city"
+            class="form-input"
+            placeholder="Paris"
+            [class.error]="createForm.get('city')?.invalid && createForm.get('city')?.touched"
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <span class="material-symbols-outlined">pin_drop</span>
+            <span>Code postal *</span>
+          </label>
+          <input 
+            type="text" 
+            formControlName="postalCode"
+            class="form-input"
+            placeholder="75010"
+            maxlength="5"
+            [class.error]="createForm.get('postalCode')?.invalid && createForm.get('postalCode')?.touched"
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- Error Message -->
+    <div *ngIf="errorMessage" class="error-banner">
+      <span class="material-symbols-outlined">error</span>
+      <div>
+        <h3>Erreur</h3>
+        <p>{{ errorMessage }}</p>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="form-actions">
+      <button type="button" class="btn-secondary" (click)="cancel()" [disabled]="loading">
+        <span class="material-symbols-outlined">close</span>
+        Annuler
+      </button>
+      <button type="submit" class="btn-primary" [disabled]="loading || createForm.invalid">
+        <span *ngIf="!loading" class="material-symbols-outlined">check</span>
+        <span *ngIf="loading" class="spinner"></span>
+        {{ loading ? 'Création en cours...' : 'Créer l\'entreprise' }}
+      </button>
+    </div>
+  </form>
+</div>

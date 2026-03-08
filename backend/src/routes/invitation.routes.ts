@@ -1,35 +1,25 @@
 import { Router } from 'express';
+import { InvitationController } from '../controllers/invitation.controller';
+import { authMiddleware, optionalAuthMiddleware } from '../middlewares/auth.middleware';
 
 const router = Router();
 
-// POST /api/invitations (_requires auth - US-006)
-router.post('/', (_req, res) => {
-  res.status(501).json({ message: 'US-006: Create invitation - To be implemented' });
-});
+// POST /api/invitations (requires auth - US-006)
+router.post('/', authMiddleware, InvitationController.createInvitation);
 
-// GET /api/invitations (_requires auth - list pending invitations)
-router.get('/', (_req, res) => {
-  res.status(501).json({ message: 'List invitations - To be implemented' });
-});
+// GET /api/invitations/tenant/:tenantId (requires auth - list tenant invitations)
+router.get('/tenant/:tenantId', authMiddleware, InvitationController.getTenantInvitations);
 
-// DELETE /api/invitations/:id (_requires auth - cancel invitation)
-router.delete('/:id', (_req, res) => {
-  res.status(501).json({ message: 'Cancel invitation - To be implemented' });
-});
-
-// POST /api/invitations/:id/resend (_requires auth)
-router.post('/:id/resend', (_req, res) => {
-  res.status(501).json({ message: 'Resend invitation - To be implemented' });
-});
+// DELETE /api/invitations/:id (requires auth - cancel invitation)
+router.delete('/:id', authMiddleware, InvitationController.cancelInvitation);
 
 // GET /api/invitations/verify/:token (public - US-008)
-router.get('/verify/:token', (_req, res) => {
-  res.status(501).json({ message: 'US-008: Verify invitation token - To be implemented' });
-});
+router.get('/verify/:token', InvitationController.getInvitationDetails);
 
-// POST /api/invitations/accept/:token (public - US-008)
-router.post('/accept/:token', (_req, res) => {
-  res.status(501).json({ message: 'US-008: Accept invitation - To be implemented' });
-});
+// POST /api/invitations/accept/:token (optional auth - US-008)
+router.post('/accept/:token', optionalAuthMiddleware, InvitationController.acceptInvitation);
+
+// POST /api/invitations/reject/:token (public - US-008)
+router.post('/reject/:token', InvitationController.rejectInvitation);
 
 export default router;

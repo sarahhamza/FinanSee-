@@ -1,30 +1,25 @@
 import { Router } from 'express';
+import { AuthController } from '../controllers/auth.controller';
+import { authMiddleware } from '../middlewares/auth.middleware';
 
 const router = Router();
 
-// POST /api/auth/register
-router.post('/register', (_req, res) => {
-  res.status(501).json({ message: 'US-001: Registration endpoint - To be implemented' });
-});
+// POST /api/auth/register - US-001
+router.post('/register', AuthController.register);
 
-// POST /api/auth/login
-router.post('/login', (_req, res) => {
-  res.status(501).json({ message: 'US-002: Login endpoint - To be implemented' });
-});
+// POST /api/auth/login - US-002
+router.post('/login', AuthController.login);
 
-// POST /api/auth/forgot-password
-router.post('/forgot-password', (_req, res) => {
-  res.status(501).json({ message: 'US-003: Forgot password - To be implemented' });
-});
+// POST /api/auth/forgot-password - US-003
+router.post('/forgot-password', AuthController.forgotPassword);
 
-// POST /api/auth/reset-password
-router.post('/reset-password', (_req, res) => {
-  res.status(501).json({ message: 'US-003: Reset password - To be implemented' });
-});
+// POST /api/auth/reset-password - US-003
+router.post('/reset-password', AuthController.resetPassword);
 
-// GET /api/auth/verify-email/:token
-router.get('/verify-email/:token', (_req, res) => {
-  res.status(501).json({ message: 'US-001: Email verification - To be implemented' });
-});
+// GET /api/auth/verify-email/:token - US-001
+router.get('/verify-email/:token', AuthController.verifyEmail);
+
+// POST /api/auth/change-password - Change password (requires authentication)
+router.post('/change-password', authMiddleware, AuthController.changePassword);
 
 export default router;

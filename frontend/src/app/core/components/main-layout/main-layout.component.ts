@@ -1,0 +1,137 @@
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterModule, Router } from '@angular/router';
+import { TenantService } from '../../services/tenant.service';
+import { AuthService } from '../../services/auth.service';
+import { RolePermissionsService, MenuItem, MenuPermissions } from '../../services/role-permissions.service';
+import { UserTenant } from '../../models/tenant.models';
+
+@Component({
+  selector: 'app-main-layout',
+  standalone: true,
+  imports: [CommonModule, RouterModule],
+  templateUrl: './main-layout.component.html',
+  styleUrls: ['./main-layout.component.scss']
+})
+export class MainLayoutComponent implements OnInit {
+  isSidebarCollapsed = false;
+  showUserMenu = false;
+  showTenantMenu = false;
+  showNotifications = false;
+  
+  currentTenant: UserTenant | null = null;
+  userTenants: UserTenant[] = [];
+  
+  userName = '';
+  userEmail = '';
+  userInitials = '';
+  
+  pendingCount = 0;
+  receivedCount = 0;
+  notificationCount = 3;
+  
+  isBusinessOwner = false;
+  
+  // Menu system
+  menuItems: MenuItem[] = [];
+  permissions: MenuPermissions | null = null;
+  currentRole: string | null = null;
+
+  constructor(
+    private tenantService: TenantService,
+    private authService: AuthService,
+    private rolePermissionsService: RolePermissionsService,
+    private router: Router
+  ) {}
+
+  ngOnInit(): void {
+    this.loadUserInfo();
+    this.loadTenants();
+    
+    // Subscribe to current tenant changes
+    this.tenantService.currentTenant$.subscribe(tenant => {
+      this.currentTenant = tenant;
+      this.checkUserRole();
+      this.updateMenu();
+    });
+
+    // Subscribe to user tenants changes
+    this.tenantService.userTenants$.subscribe(tenants => {
+      this.userTenants = tenants;
+      this.updateMenu();
+    });
+  }
+
+  loadUserInfo(): void {
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    this.userName = `${user.firstName} ${user.lastName}`;
+    this.userEmail = user.email;
+    this.userInitials = `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`.toUpperCase();
+  }
+
+  loadTenants(): void {
+    this.tenantService.loadUserTenants();
+  }
+
+  checkUserRole(): void {
+    if (this.currentTenant) {
+      this.currentRole = this.currentTenant.roleName;
+      this.isBusinessOwner = this.currentTenant.roleName === 'Business Owner';
+    } else {
+      this.currentRole = null;
+      this.isBusinessOwner = false;
+    }
+  }
+
+  updateMenu(): void {
+    const hasTenant = this.currentTenant !== null;
+    
+    // Get permissions based on current role
+    this.permissions = this.rolePermissionsService.getPermissions(
+      this.currentRole,
+      hasTenant
+    );
+    
+    // Build menu items
+    this.menuItems = this.rolePermissionsService.buildMenu(
+      this.permissions,
+      this.pendingCount,
+      this.receivedCount
+    );
+  }
+
+  toggleSidebar(): void {
+    this.isSidebarCollapsed = !this.isSidebarCollapsed;
+  }
+
+  toggleUserMenu(): void {
+    this.showUserMenu = !this.showUserMenu;
+    this.showTenantMenu = false;
+  }
+
+  toggleTenantMenu(): void {
+    this.showTenantMenu = !this.showTenantMenu;
+    this.showUserMenu = false;
+  }
+
+  toggleNotifications(): void {
+    this.showNotifications = !this.showNotifications;
+  }
+
+  switchTenant(tenant: UserTenant, event: Event): void {
+    event.preventDefault();
+    this.tenantService.setCurrentTenant(tenant);
+    this.showTenantMenu = false;
+    this.router.navigate(['/dashboard']);
+  }
+
+  logout(event: Event): void {
+    event.preventDefault();
+    // Nettoyer les données de tenant
+    this.tenantService.clearTenantData();
+    // Nettoyer l'authentification
+    this.authService.logout();
+    // Rediriger vers login
+    this.router.navigate(['/login']);
+  }
+}

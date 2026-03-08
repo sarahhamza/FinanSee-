@@ -1,0 +1,267 @@
+<div class="join-tenant-container">
+  <!-- Progress Steps -->
+  <div class="progress-steps">
+    <div class="step" [class.active]="step === 'search'" [class.completed]="step !== 'search'">
+      <div class="step-circle">
+        <span class="material-symbols-outlined">search</span>
+      </div>
+      <span class="step-label">Recherche</span>
+    </div>
+    <div class="step-line" [class.completed]="step !== 'search'"></div>
+    <div class="step" [class.active]="step === 'found' || step === 'request'" [class.completed]="step === 'success'">
+      <div class="step-circle">
+        <span class="material-symbols-outlined">business</span>
+      </div>
+      <span class="step-label">Vérification</span>
+    </div>
+    <div class="step-line" [class.completed]="step === 'success'"></div>
+    <div class="step" [class.active]="step === 'success'">
+      <div class="step-circle">
+        <span class="material-symbols-outlined">check_circle</span>
+      </div>
+      <span class="step-label">Confirmation</span>
+    </div>
+  </div>
+
+  <!-- Step 1: Search by SIRET -->
+  <div *ngIf="step === 'search'" class="step-card" [@fadeIn]>
+    <div class="card-header">
+      <span class="material-symbols-outlined header-icon">corporate_fare</span>
+      <div>
+        <h1>Rejoindre une Entreprise</h1>
+        <p>Recherchez l'entreprise par son matricule fiscal</p>
+      </div>
+    </div>
+
+    <div class="info-banner">
+      <span class="material-symbols-outlined">info</span>
+      <div>
+        <h3>Comment ça marche ?</h3>
+        <p>Entrez le SIRET ou matricule fiscal de l'entreprise que vous souhaitez rejoindre. 
+        Vous pourrez ensuite envoyer une demande de rattachement.</p>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">
+        <span class="material-symbols-outlined">tag</span>
+        <span>Matricule Fiscal (SIRET)</span>
+      </label>
+      <input
+        type="text"
+        [(ngModel)]="siret"
+        (input)="formatSiret()"
+        maxlength="18"
+        placeholder="852 147 852 00025"
+        class="form-input"
+        [class.error]="errorMessage"
+      />
+      <p class="form-hint">Format: 14 chiffres (espaces automatiques)</p>
+    </div>
+
+    <!-- Error Message -->
+    <div *ngIf="errorMessage" class="error-banner">
+      <span class="material-symbols-outlined">error</span>
+      <div>
+        <h4>{{ errorTitle }}</h4>
+        <p>{{ errorMessage }}</p>
+        <div class="suggestions">
+          <strong>Suggestions :</strong>
+          <ul>
+            <li>Vérifiez qu'il n'y a pas d'erreur de saisie</li>
+            <li>Demandez le SIRET exact à l'entreprise</li>
+            <li>Contactez notre support si le problème persiste</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-buttons">
+      <button
+        (click)="searchTenant()"
+        [disabled]="!siret || searching"
+        class="btn btn-primary"
+      >
+        <span class="material-symbols-outlined">search</span>
+        <span>{{ searching ? 'Recherche en cours...' : 'Rechercher l\'entreprise' }}</span>
+      </button>
+      <button (click)="goBack()" class="btn btn-secondary">
+        <span class="material-symbols-outlined">arrow_back</span>
+        <span>Retour</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Step 2: Tenant Found -->
+  <div *ngIf="step === 'found' && tenantResult" class="step-card" [@fadeIn]>
+    <div class="success-header">
+      <div class="success-icon">
+        <span class="material-symbols-outlined">verified</span>
+      </div>
+      <h2>Entreprise Trouvée</h2>
+      <p>Les informations correspondent à une entreprise enregistrée</p>
+    </div>
+
+    <div class="tenant-details-card">
+      <div class="tenant-header">
+        <div class="tenant-avatar-large">
+          <span class="material-symbols-outlined">business</span>
+        </div>
+        <div>
+          <h3>{{ tenantResult.tenant.name }}</h3>
+          <p class="siret">SIRET: {{ formatSiretDisplay(tenantResult.tenant.siret || '') }}</p>
+        </div>
+      </div>
+
+      <div class="tenant-info-grid">
+        <div class="info-item" *ngIf="tenantResult.tenant.address">
+          <span class="material-symbols-outlined">location_on</span>
+          <div>
+            <strong>Adresse</strong>
+            <p>{{ tenantResult.tenant.address }}</p>
+          </div>
+        </div>
+        <div class="info-item" *ngIf="tenantResult.owner">
+          <span class="material-symbols-outlined">person</span>
+          <div>
+            <strong>Dirigeant</strong>
+            <p>{{ tenantResult.owner.firstName }} {{ tenantResult.owner.lastName }}</p>
+            <span class="badge">Business Owner</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="confirmation-text">
+      <p>Cette entreprise existe bien sur Finansee.</p>
+      <p><strong>Souhaitez-vous demander à la rejoindre ?</strong></p>
+    </div>
+
+    <div class="action-buttons">
+      <button (click)="step = 'request'" class="btn btn-primary">
+        <span class="material-symbols-outlined">send</span>
+        <span>Demander à rejoindre</span>
+      </button>
+      <button (click)="resetSearch()" class="btn btn-secondary">
+        <span class="material-symbols-outlined">arrow_back</span>
+        <span>Nouvelle recherche</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Step 3: Create Join Request -->
+  <div *ngIf="step === 'request' && tenantResult" class="step-card" [@fadeIn]>
+    <div class="card-header">
+      <span class="material-symbols-outlined header-icon">send</span>
+      <div>
+        <h1>Demande de Rattachement</h1>
+        <p>Complétez votre demande pour rejoindre l'entreprise</p>
+      </div>
+    </div>
+
+    <div class="selected-tenant-banner">
+      <span class="material-symbols-outlined">business</span>
+      <div>
+        <h4>{{ tenantResult.tenant.name }}</h4>
+        <p *ngIf="tenantResult.owner">
+          Dirigée par {{ tenantResult.owner.firstName }} {{ tenantResult.owner.lastName }}
+        </p>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label required">
+        <span class="material-symbols-outlined">badge</span>
+        <span>Rôle Demandé</span>
+      </label>
+      <select [(ngModel)]="selectedRoleId" class="form-select">
+        <option value="">Sélectionnez un rôle</option>
+        <option *ngFor="let role of availableRoles" [value]="role.id">
+          {{ role.name }} - {{ role.description }}
+        </option>
+      </select>
+
+      <div *ngIf="selectedRoleId" class="permissions-card">
+        <h4>
+          <span class="material-symbols-outlined">security</span>
+          Permissions associées
+        </h4>
+        <ul class="permissions-list">
+          <li *ngFor="let perm of getSelectedRolePermissions()">
+            <span class="material-symbols-outlined">check</span>
+            <span>{{ perm }}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">
+        <span class="material-symbols-outlined">message</span>
+        <span>Message au Dirigeant (optionnel)</span>
+      </label>
+      <textarea
+        [(ngModel)]="message"
+        rows="5"
+        placeholder="Expliquez pourquoi vous souhaitez rejoindre cette entreprise..."
+        class="form-textarea"
+      ></textarea>
+      <p class="form-hint">Ce message sera envoyé au Business Owner de l'entreprise</p>
+    </div>
+
+    <div *ngIf="errorMessage" class="error-banner">
+      <span class="material-symbols-outlined">error</span>
+      <p>{{ errorMessage }}</p>
+    </div>
+
+    <div class="action-buttons">
+      <button
+        (click)="submitJoinRequest()"
+        [disabled]="!selectedRoleId || submitting"
+        class="btn btn-primary"
+      >
+        <span class="material-symbols-outlined">send</span>
+        <span>{{ submitting ? 'Envoi en cours...' : 'Envoyer la demande' }}</span>
+      </button>
+      <button (click)="step = 'found'" class="btn btn-secondary">
+        <span class="material-symbols-outlined">arrow_back</span>
+        <span>Retour</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Step 4: Success -->
+  <div *ngIf="step === 'success'" class="step-card success-card" [@fadeIn]>
+    <div class="success-animation">
+      <div class="success-icon-large">
+        <span class="material-symbols-outlined">check_circle</span>
+      </div>
+    </div>
+
+    <h2>Demande Envoyée avec Succès !</h2>
+
+    <div class="success-message">
+      <p>Votre demande a été transmise au Business Owner de <strong>{{ tenantResult?.tenant?.name }}</strong>.</p>
+      <p>Vous recevrez une notification par email dès que votre demande sera traitée.</p>
+    </div>
+
+    <div class="status-card">
+      <span class="material-symbols-outlined">schedule</span>
+      <div>
+        <strong>Statut actuel</strong>
+        <p>En attente d'approbation</p>
+      </div>
+    </div>
+
+    <div class="action-buttons-vertical">
+      <button (click)="navigateToMyRequests()" class="btn btn-primary">
+        <span class="material-symbols-outlined">list_alt</span>
+        <span>Voir mes demandes</span>
+      </button>
+      <button (click)="goBack()" class="btn btn-secondary">
+        <span class="material-symbols-outlined">home</span>
+        <span>Retour à l'accueil</span>
+      </button>
+    </div>
+  </div>
+</div>

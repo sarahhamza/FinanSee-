@@ -10,6 +10,8 @@ interface UserAttributes {
   lastName: string;
   emailVerified: boolean;
   emailVerificationToken?: string;
+  passwordResetToken?: string;
+  passwordResetExpires?: Date;
   createdAt?: Date;
   updatedAt?: Date;
   deletedAt?: Date;
@@ -18,20 +20,25 @@ interface UserAttributes {
 interface UserCreationAttributes extends Optional<UserAttributes, 'id' | 'emailVerified'> {}
 
 class User extends Model<UserAttributes, UserCreationAttributes> implements UserAttributes {
-  public id!: string;
-  public email!: string;
-  public passwordHash!: string;
-  public firstName!: string;
-  public lastName!: string;
-  public emailVerified!: boolean;
-  public emailVerificationToken?: string;
+  declare id: string;
+  declare email: string;
+  declare passwordHash: string;
+  declare firstName: string;
+  declare lastName: string;
+  declare emailVerified: boolean;
+  declare emailVerificationToken?: string;
+  declare passwordResetToken?: string;
+  declare passwordResetExpires?: Date;
 
-  public readonly createdAt!: Date;
-  public readonly updatedAt!: Date;
-  public readonly deletedAt?: Date;
+  declare readonly createdAt: Date;
+  declare readonly updatedAt: Date;
+  declare readonly deletedAt?: Date;
 
   // Instance method to check password
   public async checkPassword(password: string): Promise<boolean> {
+    if (!password || !this.passwordHash) {
+      throw new Error('Password or password hash is missing');
+    }
     return bcrypt.compare(password, this.passwordHash);
   }
 
@@ -76,11 +83,22 @@ User.init(
       type: DataTypes.STRING(255),
       allowNull: true,
     },
+    passwordResetToken: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+    },
+    passwordResetExpires: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
   },
   {
     sequelize,
     tableName: 'users',
     modelName: 'User',
+    underscored: true,
+    timestamps: true,
+    paranoid: true,
   }
 );
 

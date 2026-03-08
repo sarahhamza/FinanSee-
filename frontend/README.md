@@ -1,4 +1,4 @@
-# Swiver IA - Frontend
+# FinanSee - Frontend
 
 ## 🚀 Démarrage rapide
 
@@ -140,7 +140,7 @@ npm test              # Lancer les tests (Karma + Jasmine)
 npm run build         # Build production
 ```
 
-Les fichiers générés sont dans `dist/swiver-ia-frontend`
+Les fichiers générés sont dans `dist/finansee-frontend`
 
 ## 🚀 Fonctionnalités à implémenter (Sprint 1)
 

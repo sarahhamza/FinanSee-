@@ -6,10 +6,16 @@ import morgan from 'morgan';
 import { sequelize } from './config/database';
 import { logger } from './utils/logger';
 import { errorHandler } from './middlewares/errorHandler';
+import { initializeRoles } from './utils/init-roles';
+// Import all models to ensure they are loaded before sync
+import './models';
 import authRoutes from './routes/auth.routes';
 import tenantRoutes from './routes/tenant.routes';
 import userRoutes from './routes/user.routes';
 import invitationRoutes from './routes/invitation.routes';
+import joinRequestRoutes from './routes/join-request.routes';
+import taxRateRoutes from './routes/tax-rate.routes';
+import customRoleRoutes from './routes/custom-role.routes';
 
 // Load environment variables
 dotenv.config();
@@ -42,6 +48,9 @@ app.use(`${API_PREFIX}/auth`, authRoutes);
 app.use(`${API_PREFIX}/tenants`, tenantRoutes);
 app.use(`${API_PREFIX}/users`, userRoutes);
 app.use(`${API_PREFIX}/invitations`, invitationRoutes);
+app.use(`${API_PREFIX}/join-requests`, joinRequestRoutes);
+app.use(`${API_PREFIX}/tax-rates`, taxRateRoutes);
+app.use(`${API_PREFIX}/custom-roles`, customRoleRoutes);
 
 // 404 handler
 app.use((_req: Request, res: Response) => {
@@ -58,10 +67,16 @@ const startServer = async () => {
     await sequelize.authenticate();
     logger.info('✅ Database connection established successfully');
 
-    // Sync models (dev only - use migrations in production)
+    // In development: auto-sync models (convenient for rapid development)
+    // In production: use migrations (npm run migrate:up)
     if (process.env.NODE_ENV === 'development') {
       await sequelize.sync({ alter: true });
-      logger.info('✅ Database models synchronized');
+      logger.info('✅ Database models synchronized (development mode)');
+      
+      // Initialize default roles - US-009
+      await initializeRoles();
+    } else {
+      logger.info('⚠️  Production mode: make sure to run migrations (npm run migrate:up)');
     }
 
     // Start server

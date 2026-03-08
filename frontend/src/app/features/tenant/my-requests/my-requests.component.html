@@ -1,0 +1,158 @@
+<div class="my-requests-container">
+  <!-- Header -->
+  <div class="page-header">
+    <button class="back-button" (click)="goBack()">
+      <span class="material-symbols-outlined">arrow_back</span>
+    </button>
+    <div class="header-content">
+      <span class="material-symbols-outlined header-icon">pending_actions</span>
+      <div>
+        <h1>Mes Demandes de Rattachement</h1>
+        <p>Suivez l'état de vos demandes pour rejoindre des entreprises</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading-state">
+    <div class="spinner-large"></div>
+    <p>Chargement de vos demandes...</p>
+  </div>
+
+  <!-- No Requests -->
+  <div *ngIf="!loading && requests.length === 0" class="empty-state">
+    <span class="material-symbols-outlined empty-icon">description</span>
+    <h2>Aucune demande</h2>
+    <p>Vous n'avez pas encore fait de demande de rattachement à une entreprise.</p>
+    <button class="btn-primary" (click)="navigateToJoin()">
+      <span class="material-symbols-outlined">search</span>
+      Rejoindre une Entreprise
+    </button>
+  </div>
+
+  <!-- Requests List -->
+  <div *ngIf="!loading && requests.length > 0" class="requests-list">
+    <div *ngFor="let request of requests" class="request-card" [class]="'status-' + request.status">
+      <!-- Status Banner -->
+      <div class="status-banner" [ngClass]="'status-' + request.status">
+        <span class="material-symbols-outlined">{{ getStatusIcon(request.status) }}</span>
+        <span class="status-label">{{ getStatusLabel(request.status) }}</span>
+      </div>
+
+      <!-- Request Header -->
+      <div class="request-header">
+        <div class="company-info">
+          <div class="company-avatar">
+            <span class="material-symbols-outlined">business</span>
+          </div>
+          <div class="company-details">
+            <h3>{{ request.tenant?.name }}</h3>
+            <p class="siret">
+              <span class="material-symbols-outlined">tag</span>
+              SIRET: {{ formatSiret(request.tenant?.siret || '') }}
+            </p>
+            <p class="address" *ngIf="request.tenant?.address">
+              <span class="material-symbols-outlined">location_on</span>
+              {{ request.tenant?.address }}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Request Details -->
+      <div class="request-details">
+        <div class="detail-row">
+          <div class="detail-item">
+            <span class="material-symbols-outlined">badge</span>
+            <div>
+              <strong>Rôle demandé</strong>
+              <p>{{ request.requestedRole?.name }}</p>
+            </div>
+          </div>
+          <div class="detail-item">
+            <span class="material-symbols-outlined">calendar_today</span>
+            <div>
+              <strong>Date de demande</strong>
+              <p>{{ formatDate(request.createdAt) }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-row" *ngIf="request.updatedAt && request.status !== 'pending'">
+          <div class="detail-item full-width">
+            <span class="material-symbols-outlined">update</span>
+            <div>
+              <strong>Traitée le</strong>
+              <p>{{ formatDate(request.updatedAt) }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-row" *ngIf="request.message">
+          <div class="detail-item full-width">
+            <span class="material-symbols-outlined">chat_bubble</span>
+            <div>
+              <strong>Votre message</strong>
+              <p class="message-text">{{ request.message }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Success Message -->
+      <div *ngIf="request.status === 'approved'" class="success-message">
+        <span class="material-symbols-outlined">celebration</span>
+        <div>
+          <strong>Demande acceptée !</strong>
+          <p>Vous avez désormais accès à l'espace de travail de {{ request.tenant?.name }}.</p>
+        </div>
+      </div>
+
+      <!-- Rejection Message -->
+      <div *ngIf="request.status === 'rejected'" class="rejection-message">
+        <span class="material-symbols-outlined">error</span>
+        <div>
+          <strong>Demande refusée</strong>
+          <p>Votre demande n'a pas été acceptée par le Business Owner.</p>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="request-actions">
+        <button 
+          *ngIf="request.status === 'pending'" 
+          class="btn-secondary"
+          (click)="cancelRequest(request)"
+        >
+          <span class="material-symbols-outlined">close</span>
+          Annuler la demande
+        </button>
+
+        <button 
+          *ngIf="request.status === 'approved'" 
+          class="btn-primary"
+          (click)="accessTenant(request)"
+        >
+          <span class="material-symbols-outlined">arrow_forward</span>
+          Accéder à l'entreprise
+        </button>
+
+        <button 
+          *ngIf="request.status === 'rejected'" 
+          class="btn-secondary"
+          (click)="navigateToJoin()"
+        >
+          <span class="material-symbols-outlined">refresh</span>
+          Faire une nouvelle demande
+        </button>
+      </div>
+    </div>
+
+    <!-- Add New Request Button -->
+    <div class="add-request-card" (click)="navigateToJoin()">
+      <span class="material-symbols-outlined">add_circle</span>
+      <h3>Rejoindre une autre entreprise</h3>
+      <p>Recherchez une entreprise par son SIRET</p>
+    </div>
+  </div>
+</div>

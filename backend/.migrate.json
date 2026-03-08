@@ -1,0 +1,10 @@
+{
+  "databaseUrl": "${DATABASE_URL}",
+  "migrationsTable": "pgmigrations",
+  "dir": "migrations",
+  "direction": "up",
+  "schema": "public",
+  "createSchema": false,
+  "createMigrationsSchema": false,
+  "decamelize": true
+}

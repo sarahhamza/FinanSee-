@@ -12,6 +12,14 @@ interface TenantAttributes {
   logoUrl?: string;
   defaultVatRate: number;
   currency: string;
+  // Invoice settings (US-15)
+  invoicePrefix?: string;
+  invoiceNextNumber?: number;
+  invoiceFooter?: string;
+  paymentTermsDays?: number;
+  bankName?: string;
+  bankIban?: string;
+  bankBic?: string;
   createdAt?: Date;
   updatedAt?: Date;
   deletedAt?: Date;
@@ -20,20 +28,28 @@ interface TenantAttributes {
 interface TenantCreationAttributes extends Optional<TenantAttributes, 'id' | 'defaultVatRate' | 'currency'> {}
 
 class Tenant extends Model<TenantAttributes, TenantCreationAttributes> implements TenantAttributes {
-  public id!: string;
-  public name!: string;
-  public slug!: string;
-  public siret?: string;
-  public address?: string;
-  public phone?: string;
-  public email?: string;
-  public logoUrl?: string;
-  public defaultVatRate!: number;
-  public currency!: string;
+  declare id: string;
+  declare name: string;
+  declare slug: string;
+  declare siret?: string;
+  declare address?: string;
+  declare phone?: string;
+  declare email?: string;
+  declare logoUrl?: string;
+  declare defaultVatRate: number;
+  declare currency: string;
+  // Invoice settings
+  declare invoicePrefix?: string;
+  declare invoiceNextNumber?: number;
+  declare invoiceFooter?: string;
+  declare paymentTermsDays?: number;
+  declare bankName?: string;
+  declare bankIban?: string;
+  declare bankBic?: string;
 
-  public readonly createdAt!: Date;
-  public readonly updatedAt!: Date;
-  public readonly deletedAt?: Date;
+  declare readonly createdAt: Date;
+  declare readonly updatedAt: Date;
+  declare readonly deletedAt?: Date;
 }
 
 Tenant.init(
@@ -82,16 +98,58 @@ Tenant.init(
     defaultVatRate: {
       type: DataTypes.DECIMAL(5, 2),
       defaultValue: 20.00,
+      field: 'default_vat_rate',
     },
     currency: {
       type: DataTypes.STRING(3),
       defaultValue: 'EUR',
+    },
+    invoicePrefix: {
+      type: DataTypes.STRING(10),
+      allowNull: true,
+      defaultValue: 'INV',
+      field: 'invoice_prefix',
+    },
+    invoiceNextNumber: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      defaultValue: 1,
+      field: 'invoice_next_number',
+    },
+    invoiceFooter: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: 'invoice_footer',
+    },
+    paymentTermsDays: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      defaultValue: 30,
+      field: 'payment_terms_days',
+    },
+    bankName: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+      field: 'bank_name',
+    },
+    bankIban: {
+      type: DataTypes.STRING(34),
+      allowNull: true,
+      field: 'bank_iban',
+    },
+    bankBic: {
+      type: DataTypes.STRING(11),
+      allowNull: true,
+      field: 'bank_bic',
     },
   },
   {
     sequelize,
     tableName: 'tenants',
     modelName: 'Tenant',
+    underscored: true,
+    timestamps: true,
+    paranoid: true,
   }
 );
 

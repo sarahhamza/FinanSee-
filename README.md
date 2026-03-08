@@ -1,8 +1,8 @@
-# Swiver IA - Plateforme SaaS de Gestion d'Entreprise avec Intelligence Artificielle
+# FinanSee - Plateforme SaaS de Gestion d'Entreprise avec Intelligence Artificielle
 
 ## 🚀 Vue d'ensemble
 
-**Swiver IA** est une plateforme SaaS de gestion d'entreprise qui combine les fonctionnalités classiques (facturation, dépenses, clients) avec une couche d'intelligence artificielle embarquée pour la détection proactive des risques financiers.
+**FinanSee** est une plateforme SaaS de gestion d'entreprise qui combine les fonctionnalités classiques (facturation, dépenses, clients) avec une couche d'intelligence artificielle embarquée pour la détection proactive des risques financiers.
 
 ### Valeur ajoutée unique
 - ✅ Détection automatique des anomalies sur factures et dépenses
@@ -35,7 +35,7 @@
 
 ### Structure monorepo
 ```
-swiver-ia/
+finansee/
 ├── backend/          # API Express.js + PostgreSQL
 ├── frontend/         # Application Angular
 ├── docs/             # Documentation Sprint 1
@@ -75,7 +75,7 @@ Le frontend démarre sur `http://localhost:4200`
 ```powershell
 # Créer la base de données PostgreSQL
 psql -U postgres
-CREATE DATABASE swiver_ia_dev;
+CREATE DATABASE finansee_dev;
 
 # Les migrations seront appliquées au démarrage du backend
 ```
@@ -143,4 +143,4 @@ Propriétaire - Tous droits réservés
 
 ---
 
-**Swiver IA** - La première plateforme de gestion prédictive pour TPE/PME
+**FinanSee** - La première plateforme de gestion prédictive pour TPE/PME
