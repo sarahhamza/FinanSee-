@@ -3,7 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TenantService } from '../../../core/services/tenant.service';
 import { CompanyService, TenantProfile } from '../../../core/services/company.service';
-import { UserTenant } from '../../../core/models/tenant.models';
+import { TaxRateService } from '../../../core/services/tax-rate.service';
+import { UserTenant, TaxRate } from '../../../core/models/tenant.models';
 
 @Component({
   selector: 'app-company-settings',
@@ -138,33 +139,107 @@ import { UserTenant } from '../../../core/models/tenant.models';
         <!-- Tax Settings Tab (US-16) -->
         <div *ngIf="activeTab === 'tax'" class="tab-content">
           <h2>Configuration des taxes</h2>
-          <p class="tab-description">Gérez les différents taux de TVA applicables</p>
+          <p class="tab-description">Gérez les différents taux de TVA applicables à vos factures</p>
           
-          <!-- Placeholder for tax rates component -->
-          <div class="placeholder-component">
-            <p>⚠️ Composant de gestion des taux de taxe à implémenter</p>
-            <p>Fonctionnalités: Ajouter, modifier, supprimer des taux de TVA</p>
+          <!-- Add New Tax Rate Form -->
+          <div class="tax-form-section">
+            <h3>{{ editingTaxRate ? 'Modifier un taux' : 'Ajouter un taux de taxe' }}</h3>
+            <form [formGroup]="taxForm" (ngSubmit)="saveTaxRate()" class="tax-form">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Nom du taux *</label>
+                  <input type="text" formControlName="name" placeholder="Ex: TVA Standard, TVA Réduite" />
+                  <small>Exemple: TVA 20%, TVA 10%, TVA 5.5%</small>
+                </div>
+                <div class="form-group">
+                  <label>Taux (%) *</label>
+                  <input type="number" formControlName="rate" step="0.01" min="0" max="100" placeholder="20.00" />
+                  <small>Exemple: 20.00 pour 20%</small>
+                </div>
+              </div>
+              
+              <div class="form-group">
+                <label class="checkbox-label">
+                  <input type="checkbox" formControlName="isDefault" />
+                  <span>Définir comme taux par défaut</span>
+                </label>
+                <small>Le taux par défaut sera présélectionné lors de la création de factures</small>
+              </div>
+
+              <div class="form-actions">
+                <button type="button" class="btn-secondary" *ngIf="editingTaxRate" (click)="cancelEditTaxRate()">
+                  Annuler
+                </button>
+                <button type="submit" class="btn-primary" [disabled]="taxForm.invalid || saving">
+                  {{ saving ? 'Enregistrement...' : (editingTaxRate ? 'Modifier' : 'Ajouter') }}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Tax Rates List -->
+          <div class="tax-rates-list">
+            <h3>Taux de taxe configurés</h3>
+            <div *ngIf="taxRates.length === 0" class="empty-state">
+              <p>📋 Aucun taux de taxe configuré. Ajoutez votre premier taux ci-dessus.</p>
+            </div>
+            
+            <div *ngIf="taxRates.length > 0" class="tax-rates-grid">
+              <div *ngFor="let taxRate of taxRates" class="tax-rate-card" [class.default]="taxRate.isDefault">
+                <div class="tax-rate-info">
+                  <div class="tax-rate-name">
+                    {{ taxRate.name }}
+                    <span class="badge" *ngIf="taxRate.isDefault">Par défaut</span>
+                  </div>
+                  <div class="tax-rate-value">{{ taxRate.rate }}%</div>
+                </div>
+                <div class="tax-rate-actions">
+                  <button class="btn-icon" (click)="editTaxRate(taxRate)" title="Modifier">
+                    ✏️
+                  </button>
+                  <button class="btn-icon" (click)="deleteTaxRate(taxRate.id)" title="Supprimer" [disabled]="taxRate.isDefault">
+                    🗑️
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
         <!-- Banking Tab -->
         <div *ngIf="activeTab === 'banking'" class="tab-content">
           <h2>Informations bancaires</h2>
+          <p class="tab-description">Renseignez vos coordonnées bancaires pour les afficher sur vos factures</p>
+          
           <form [formGroup]="bankingForm" (ngSubmit)="saveBankingInfo()">
             <div class="form-group">
-              <label>Nom de la banque</label>
-              <input type="text" formControlName="bankName" />
+              <label>Nom de la banque *</label>
+              <input type="text" formControlName="bankName" placeholder="Banque Populaire" />
+              <small class="example">💡 Exemple: <strong>Banque Populaire</strong>, <strong>Crédit Agricole</strong>, <strong>BNP Paribas</strong></small>
             </div>
 
             <div class="form-group">
-              <label>IBAN</label>
-              <input type="text" formControlName="bankIban" maxlength="34" />
-              <small>IBAN au format international</small>
+              <label>IBAN (Numéro de compte international) *</label>
+              <input type="text" formControlName="bankIban" maxlength="34" placeholder="FR76 1234 5678 9012 3456 7890 123" />
+              <small class="example">💡 Exemple: <strong>FR76 1234 5678 9012 3456 7890 123</strong> (27 caractères pour la France)</small>
+              <small>Format: 2 lettres (pays) + 2 chiffres (clé) + code banque + numéro de compte</small>
             </div>
 
             <div class="form-group">
-              <label>BIC/SWIFT</label>
-              <input type="text" formControlName="bankBic" maxlength="11" />
+              <label>BIC/SWIFT (Code d'identification de la banque) *</label>
+              <input type="text" formControlName="bankBic" maxlength="11" placeholder="BNPAFRPPXXX" />
+              <small class="example">💡 Exemple: <strong>BNPAFRPPXXX</strong> (BNP Paribas), <strong>AGRIFRPPXXX</strong> (Crédit Agricole)</small>
+              <small>Code de 8 ou 11 caractères - vous le trouverez sur votre RIB</small>
+            </div>
+
+            <div class="banking-info-box">
+              <h4>📄 Où trouver ces informations ?</h4>
+              <p>Toutes ces informations sont disponibles sur votre <strong>RIB (Relevé d'Identité Bancaire)</strong>.</p>
+              <ul>
+                <li><strong>IBAN</strong>: Ligne commençant par FR suivie de chiffres</li>
+                <li><strong>BIC/SWIFT</strong>: Code court en majuscules (ex: BNPAFRPPXXX)</li>
+                <li><strong>Nom de la banque</strong>: Mentionné en haut du RIB</li>
+              </ul>
             </div>
 
             <div class="form-actions">
@@ -338,6 +413,205 @@ import { UserTenant } from '../../../core/models/tenant.models';
       border-radius: 8px;
       text-align: center;
     }
+
+    /* Tax Management Styles */
+    .tax-form-section {
+      margin-bottom: 2rem;
+      padding: 1.5rem;
+      background: #f8f9fa;
+      border-radius: 8px;
+    }
+
+    .tax-form-section h3 {
+      color: #333;
+      margin-bottom: 1rem;
+      font-size: 1.1rem;
+    }
+
+    .tax-form {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 8px;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+      width: auto;
+      cursor: pointer;
+    }
+
+    .checkbox-label span {
+      font-weight: 500;
+    }
+
+    .tax-rates-list {
+      margin-top: 2rem;
+    }
+
+    .tax-rates-list h3 {
+      color: #333;
+      margin-bottom: 1rem;
+      font-size: 1.1rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2rem;
+      background: #f8f9fa;
+      border-radius: 8px;
+      color: #666;
+    }
+
+    .tax-rates-grid {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .tax-rate-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 1.5rem;
+      background: white;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      transition: all 0.3s ease;
+    }
+
+    .tax-rate-card:hover {
+      border-color: #667eea;
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.1);
+    }
+
+    .tax-rate-card.default {
+      border-color: #667eea;
+      background: linear-gradient(135deg, #f0f4ff 0%, #ffffff 100%);
+    }
+
+    .tax-rate-info {
+      flex: 1;
+    }
+
+    .tax-rate-name {
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 0.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .tax-rate-value {
+      font-size: 1.25rem;
+      color: #667eea;
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      background: #667eea;
+      color: white;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .tax-rate-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .btn-icon {
+      padding: 0.5rem;
+      background: none;
+      border: 1px solid #e0e0e0;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: all 0.2s;
+    }
+
+    .btn-icon:hover:not(:disabled) {
+      background: #f8f9fa;
+      border-color: #667eea;
+    }
+
+    .btn-icon:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      padding: 0.75rem 2rem;
+      background: white;
+      color: #667eea;
+      border: 2px solid #667eea;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-secondary:hover {
+      background: #f0f4ff;
+    }
+
+    /* Banking Styles */
+    .example {
+      display: block;
+      margin-top: 0.5rem;
+      color: #667eea;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .example strong {
+      color: #764ba2;
+    }
+
+    .banking-info-box {
+      background: linear-gradient(135deg, #e0f2ff 0%, #f0f4ff 100%);
+      padding: 1.5rem;
+      border-radius: 8px;
+      margin: 1.5rem 0;
+      border-left: 4px solid #667eea;
+    }
+
+    .banking-info-box h4 {
+      color: #667eea;
+      margin-bottom: 0.75rem;
+      font-size: 1rem;
+    }
+
+    .banking-info-box p {
+      color: #333;
+      margin-bottom: 0.75rem;
+      line-height: 1.6;
+    }
+
+    .banking-info-box ul {
+      margin: 0;
+      padding-left: 1.5rem;
+    }
+
+    .banking-info-box li {
+      color: #555;
+      margin-bottom: 0.5rem;
+      line-height: 1.6;
+    }
+
+    .banking-info-box strong {
+      color: #667eea;
+      font-weight: 600;
+    }
   `]
 })
 export class CompanySettingsComponent implements OnInit {
@@ -347,6 +621,10 @@ export class CompanySettingsComponent implements OnInit {
   profileForm: FormGroup;
   invoiceForm: FormGroup;
   bankingForm: FormGroup;
+  taxForm: FormGroup;
+
+  taxRates: TaxRate[] = [];
+  editingTaxRate: TaxRate | null = null;
 
   saving = false;
   successMessage = '';
@@ -355,7 +633,8 @@ export class CompanySettingsComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private tenantService: TenantService,
-    private companyService: CompanyService
+    private companyService: CompanyService,
+    private taxRateService: TaxRateService
   ) {
     this.profileForm = this.fb.group({
       name: ['', Validators.required],
@@ -379,6 +658,12 @@ export class CompanySettingsComponent implements OnInit {
       bankIban: [''],
       bankBic: [''],
     });
+
+    this.taxForm = this.fb.group({
+      name: ['', Validators.required],
+      rate: [20.00, [Validators.required, Validators.min(0), Validators.max(100)]],
+      isDefault: [false],
+    });
   }
 
   ngOnInit(): void {
@@ -386,6 +671,7 @@ export class CompanySettingsComponent implements OnInit {
       this.currentTenant = tenant;
       if (tenant) {
         this.loadTenantData(tenant.tenantId);
+        this.loadTaxRates(tenant.tenantId);
       }
     });
   }
@@ -489,6 +775,97 @@ export class CompanySettingsComponent implements OnInit {
       console.error(error);
     } finally {
       this.saving = false;
+    }
+  }
+
+  // Tax Management Methods
+  async loadTaxRates(tenantId: string): Promise<void> {
+    try {
+      this.taxRates = await this.taxRateService.getTaxRates(tenantId).toPromise() || [];
+    } catch (error) {
+      console.error('Error loading tax rates:', error);
+      this.errorMessage = 'Erreur lors du chargement des taux de taxe';
+    }
+  }
+
+  async saveTaxRate(): Promise<void> {
+    if (this.taxForm.invalid || !this.currentTenant) return;
+
+    this.saving = true;
+    this.clearMessages();
+
+    try {
+      const taxData = {
+        tenantId: this.currentTenant.tenantId,
+        name: this.taxForm.value.name,
+        rate: this.taxForm.value.rate,
+        isDefault: this.taxForm.value.isDefault || false,
+      };
+
+      if (this.editingTaxRate) {
+        // Update existing tax rate
+        await this.taxRateService.updateTaxRate(
+          this.editingTaxRate.id,
+          this.currentTenant.tenantId,
+          {
+            name: taxData.name,
+            rate: taxData.rate,
+            isDefault: taxData.isDefault,
+          }
+        ).toPromise();
+        this.successMessage = 'Taux de taxe modifié avec succès!';
+      } else {
+        // Create new tax rate
+        await this.taxRateService.createTaxRate(taxData).toPromise();
+        this.successMessage = 'Taux de taxe ajouté avec succès!';
+      }
+
+      // Reload tax rates
+      await this.loadTaxRates(this.currentTenant.tenantId);
+      
+      // Reset form
+      this.taxForm.reset({ name: '', rate: 20.00, isDefault: false });
+      this.editingTaxRate = null;
+      
+      setTimeout(() => this.clearMessages(), 3000);
+    } catch (error: any) {
+      this.errorMessage = error?.error?.error || 'Erreur lors de l\'enregistrement du taux';
+      console.error(error);
+    } finally {
+      this.saving = false;
+    }
+  }
+
+  editTaxRate(taxRate: TaxRate): void {
+    this.editingTaxRate = taxRate;
+    this.taxForm.patchValue({
+      name: taxRate.name,
+      rate: taxRate.rate,
+      isDefault: taxRate.isDefault,
+    });
+    // Scroll to form
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  cancelEditTaxRate(): void {
+    this.editingTaxRate = null;
+    this.taxForm.reset({ name: '', rate: 20.00, isDefault: false });
+  }
+
+  async deleteTaxRate(taxRateId: string): Promise<void> {
+    if (!this.currentTenant) return;
+
+    const confirmed = confirm('Êtes-vous sûr de vouloir supprimer ce taux de taxe ?');
+    if (!confirmed) return;
+
+    try {
+      await this.taxRateService.deleteTaxRate(taxRateId, this.currentTenant.tenantId).toPromise();
+      this.successMessage = 'Taux de taxe supprimé avec succès!';
+      await this.loadTaxRates(this.currentTenant.tenantId);
+      setTimeout(() => this.clearMessages(), 3000);
+    } catch (error: any) {
+      this.errorMessage = error?.error?.error || 'Erreur lors de la suppression';
+      console.error(error);
     }
   }
 

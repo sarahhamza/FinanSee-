@@ -7,6 +7,12 @@ const router = Router();
 // POST /api/invitations (requires auth - US-006)
 router.post('/', authMiddleware, InvitationController.createInvitation);
 
+// POST /api/invitations/invite-member (requires auth - US-17: Direct invitation with account creation)
+router.post('/invite-member', authMiddleware, InvitationController.inviteMemberDirect);
+
+// GET /api/invitations/my-invitations (requires auth - get current user's invitations)
+router.get('/my-invitations', authMiddleware, InvitationController.getMyInvitations);
+
 // GET /api/invitations/tenant/:tenantId (requires auth - list tenant invitations)
 router.get('/tenant/:tenantId', authMiddleware, InvitationController.getTenantInvitations);
 

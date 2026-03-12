@@ -1,13 +1,15 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TenantService } from '../../../core/services/tenant.service';
 import { CompanyService, TenantUser, Role } from '../../../core/services/company.service';
+import { InvitationService } from '../../../core/services/invitation.service';
 import { UserTenant } from '../../../core/models/tenant.models';
 
 @Component({
   selector: 'app-user-management',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ReactiveFormsModule],
   template: `
     <div class="user-management-container">
       <div class="header">
@@ -93,11 +95,68 @@ import { UserTenant } from '../../../core/models/tenant.models';
       </div>
 
       <!-- Invite Modal (US-17) -->
-      <div *ngIf="showInviteModal" class="modal-overlay" (click)="showInviteModal = false">
+      <div *ngIf="showInviteModal" class="modal-overlay" (click)="closeInviteModal()">
         <div class="modal" (click)="$event.stopPropagation()">
-          <h2>Inviter un utilisateur</h2>
-          <p>Cette fonctionnalité est déjà implémentée dans le système d'invitation existant.</p>
-          <button class="btn-secondary" (click)="showInviteModal = false">Fermer</button>
+          <div class="modal-header">
+            <h2>➕ Inviter un nouveau membre</h2>
+            <button class="close-btn" (click)="closeInviteModal()">✕</button>
+          </div>
+
+          <form [formGroup]="inviteForm" (ngSubmit)="inviteMember()">
+            <div class="form-group">
+              <label>Prénom *</label>
+              <input type="text" formControlName="firstName" placeholder="Jean" />
+              <small class="error" *ngIf="inviteForm.get('firstName')?.touched && inviteForm.get('firstName')?.hasError('required')">
+                Le prénom est requis
+              </small>
+            </div>
+
+            <div class="form-group">
+              <label>Nom *</label>
+              <input type="text" formControlName="lastName" placeholder="Dupont" />
+              <small class="error" *ngIf="inviteForm.get('lastName')?.touched && inviteForm.get('lastName')?.hasError('required')">
+                Le nom est requis
+              </small>
+            </div>
+
+            <div class="form-group">
+              <label>Email *</label>
+              <input type="email" formControlName="email" placeholder="jean.dupont@exemple.com" />
+              <small class="error" *ngIf="inviteForm.get('email')?.touched && inviteForm.get('email')?.hasError('required')">
+                L'email est requis
+              </small>
+              <small class="error" *ngIf="inviteForm.get('email')?.touched && inviteForm.get('email')?.hasError('email')">
+                Format d'email invalide
+              </small>
+            </div>
+
+            <div class="form-group">
+              <label>Rôle *</label>
+              <select formControlName="roleId">
+                <option value="">Sélectionnez un rôle</option>
+                <option *ngFor="let role of availableRoles" [value]="role.id">
+                  {{ role.name }}
+                </option>
+              </select>
+              <small class="error" *ngIf="inviteForm.get('roleId')?.touched && inviteForm.get('roleId')?.hasError('required')">
+                Le rôle est requis
+              </small>
+            </div>
+
+            <div class="info-box">
+              <p>ℹ️ <strong>Un compte sera créé automatiquement</strong> avec un mot de passe temporaire.</p>
+              <p>Les identifiants de connexion seront envoyés par email à <strong>{{ inviteForm.get('email')?.value || '[email]' }}</strong>.</p>
+            </div>
+
+            <div class="modal-actions">
+              <button type="button" class="btn-secondary" (click)="closeInviteModal()" [disabled]="inviting">
+                Annuler
+              </button>
+              <button type="submit" class="btn-primary" [disabled]="inviteForm.invalid || inviting">
+                {{ inviting ? 'Envoi en cours...' : '📧 Envoyer l\'invitation' }}
+              </button>
+            </div>
+          </form>
         </div>
       </div>
 
@@ -319,6 +378,100 @@ import { UserTenant } from '../../../core/models/tenant.models';
       border-radius: 12px;
       max-width: 500px;
       width: 90%;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .modal-header h2 {
+      color: #667eea;
+      margin: 0;
+      font-size: 1.5rem;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: #999;
+      padding: 0;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      transition: all 0.2s;
+    }
+
+    .close-btn:hover {
+      background: #f0f0f0;
+      color: #333;
+    }
+
+    .form-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 0.5rem;
+      color: #333;
+      font-weight: 500;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 0.75rem;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 1rem;
+      transition: border-color 0.3s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .form-group input.ng-touched.ng-invalid,
+    .form-group select.ng-touched.ng-invalid {
+      border-color: #dc3545;
+    }
+
+    .error {
+      display: block;
+      color: #dc3545;
+      font-size: 0.875rem;
+      margin-top: 0.25rem;
+    }
+
+    .info-box {
+      background: linear-gradient(135deg, #e0f2ff 0%, #f0f4ff 100%);
+      padding: 1rem;
+      border-radius: 8px;
+      margin: 1.5rem 0;
+      border-left: 4px solid #667eea;
+    }
+
+    .info-box p {
+      margin: 0.5rem 0;
+      color: #333;
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+
+    .info-box strong {
+      color: #667eea;
     }
 
     .modal h2 {
@@ -344,15 +497,26 @@ export class UserManagementComponent implements OnInit {
   users: TenantUser[] = [];
   availableRoles: Role[] = [];
   loading = false;
+  inviting = false;
   successMessage = '';
   errorMessage = '';
   showInviteModal = false;
   userToRemove: TenantUser | null = null;
+  inviteForm: FormGroup;
 
   constructor(
+    private fb: FormBuilder,
     private tenantService: TenantService,
-    private companyService: CompanyService
-  ) {}
+    private companyService: CompanyService,
+    private invitationService: InvitationService
+  ) {
+    this.inviteForm = this.fb.group({
+      firstName: ['', Validators.required],
+      lastName: ['', Validators.required],
+      email: ['', [Validators.required, Validators.email]],
+      roleId: ['', Validators.required],
+    });
+  }
 
   ngOnInit(): void {
     this.tenantService.currentTenant$.subscribe((tenant: UserTenant | null) => {
@@ -453,6 +617,40 @@ export class UserManagementComponent implements OnInit {
       this.errorMessage = error?.error?.error || 'Erreur lors de la suppression de l\'utilisateur';
       console.error(error);
       this.userToRemove = null;
+    }
+  }
+
+  closeInviteModal(): void {
+    this.showInviteModal = false;
+    this.inviteForm.reset();
+    this.errorMessage = '';
+  }
+
+  async inviteMember(): Promise<void> {
+    if (this.inviteForm.invalid || !this.currentTenant) return;
+
+    this.inviting = true;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    try {
+      const result = await this.invitationService.inviteMember({
+        email: this.inviteForm.value.email,
+        firstName: this.inviteForm.value.firstName,
+        lastName: this.inviteForm.value.lastName,
+        tenantId: this.currentTenant.tenantId,
+        roleId: this.inviteForm.value.roleId,
+      }).toPromise();
+
+      this.successMessage = `✅ ${result?.firstName} ${result?.lastName} a été invité(e) avec succès! Les identifiants ont été envoyés par email.`;
+      this.closeInviteModal();
+      setTimeout(() => this.successMessage = '', 5000);
+      await this.loadUsers(); // Reload users to show the new member
+    } catch (error: any) {
+      this.errorMessage = error?.error?.error || 'Erreur lors de l\'invitation du membre';
+      console.error(error);
+    } finally {
+      this.inviting = false;
     }
   }
 }

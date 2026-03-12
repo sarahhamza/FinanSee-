@@ -6,9 +6,19 @@ import { Invitation } from '../models/invitation.model';
 import { generateInvitationToken } from '../utils/jwt';
 import { EmailService } from './email.service';
 import { logger } from '../utils/logger';
+import bcrypt from 'bcrypt';
 
 export interface CreateInvitationData {
   email: string;
+  tenantId: string;
+  roleId: string;
+  invitedBy: string;
+}
+
+export interface InviteMemberDirectData {
+  email: string;
+  firstName: string;
+  lastName: string;
   tenantId: string;
   roleId: string;
   invitedBy: string;
@@ -318,5 +328,148 @@ export class InvitationService {
     logger.info(`Invitation cancelled: ${invitationId}`);
 
     return { message: 'Invitation cancelled' };
+  }
+
+  /**
+   * Get invitations for the current user by email
+   */
+  static async getMyInvitations(userId: string) {
+    // Get user email
+    const user = await User.findByPk(userId);
+    if (!user) {
+      throw new Error('User not found');
+    }
+
+    // Find all invitations sent to this email
+    const invitations = await Invitation.findAll({
+      where: { email: user.email },
+      include: [
+        { 
+          model: Tenant, 
+          as: 'tenant',
+          attributes: ['id', 'name', 'slug', 'siret', 'logoUrl']
+        },
+        { 
+          model: Role, 
+          as: 'role',
+          attributes: ['id', 'name', 'description']
+        },
+        {
+          model: User,
+          as: 'inviter',
+          attributes: ['id', 'firstName', 'lastName', 'email']
+        }
+      ],
+      order: [['createdAt', 'DESC']],
+    });
+
+    return invitations;
+  }
+
+  /**
+   * Invite a member directly - creates account with password and adds to tenant
+   * US-17: Direct invitation with account creation
+   */
+  static async inviteMemberDirect(data: InviteMemberDirectData) {
+    const { email, firstName, lastName, tenantId, roleId, invitedBy } = data;
+
+    // Check if inviter has permission
+    const inviterTenant = await UserTenant.findOne({
+      where: { userId: invitedBy, tenantId },
+      include: [{ model: Role, as: 'role' }],
+    });
+
+    if (!inviterTenant) {
+      throw new Error('Access denied');
+    }
+
+    const inviterRole = inviterTenant.role;
+    if (!inviterRole || !inviterRole.permissions || !(inviterRole.permissions as any).manage_users) {
+      throw new Error('Insufficient permissions to invite users');
+    }
+
+    // Check if user already exists
+    let user = await User.findOne({ where: { email } });
+    
+    if (user) {
+      // Check if already member of this tenant
+      const existingMember = await UserTenant.findOne({
+        where: { userId: user.id, tenantId },
+      });
+      if (existingMember) {
+        throw new Error('User is already a member of this tenant');
+      }
+    }
+
+    // Get tenant and role details
+    const tenant = await Tenant.findByPk(tenantId);
+    if (!tenant) {
+      throw new Error('Tenant not found');
+    }
+
+    const role = await Role.findByPk(roleId);
+    if (!role) {
+      throw new Error('Role not found');
+    }
+
+    const inviter = await User.findByPk(invitedBy);
+    if (!inviter) {
+      throw new Error('Inviter not found');
+    }
+
+    // Generate random password (8 characters: letters + numbers)
+    const generatePassword = () => {
+      const length = 10;
+      const charset = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%';
+      let password = '';
+      for (let i = 0; i < length; i++) {
+        password += charset.charAt(Math.floor(Math.random() * charset.length));
+      }
+      return password;
+    };
+
+    const temporaryPassword = generatePassword();
+    const hashedPassword = await bcrypt.hash(temporaryPassword, 10);
+
+    // Create user if doesn't exist
+    if (!user) {
+      user = await User.create({
+        email,
+        firstName,
+        lastName,
+        passwordHash: hashedPassword,
+        emailVerified: true, // Auto-verify since invited by owner
+      });
+      logger.info(`User created via direct invitation: ${email}`);
+    }
+
+    // Add user to tenant
+    await UserTenant.create({
+      userId: user.id,
+      tenantId,
+      roleId,
+    });
+
+    // Send email with credentials
+    await EmailService.sendMemberInvitationEmail({
+      email,
+      password: temporaryPassword,
+      firstName: user.firstName,
+      tenantName: tenant.name,
+      roleName: role.name,
+      inviterName: `${inviter.firstName} ${inviter.lastName}`,
+    });
+
+    logger.info(`Member invited directly: ${email} to tenant ${tenantId}`);
+
+    return {
+      userId: user.id,
+      email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      tenantName: tenant.name,
+      roleName: role.name,
+      message: 'Member invited successfully. Credentials sent to email.',
+    };
   }
 }

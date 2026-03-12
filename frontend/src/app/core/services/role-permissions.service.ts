@@ -16,11 +16,14 @@ export interface MenuPermissions {
   canAccessHome: boolean;
   canAccessDashboard: boolean;
   
-  // Entreprise
-  canJoinCompany: boolean;
-  canViewMyRequests: boolean;
-  canViewReceivedRequests: boolean;
+  // Entreprise (Join Requests)
+  canJoinCompany: boolean; // Peut envoyer une demande pour rejoindre une entreprise
+  canViewMyRequests: boolean; // Peut voir SES demandes envoyées (join requests)
+  canViewReceivedRequests: boolean; // Peut voir les demandes reçues pour rejoindre SON entreprise
   canCreateCompany: boolean;
+  
+  // Invitations
+  canViewInvitations: boolean; // Peut voir les invitations reçues (invité par un Business Owner)
   
   // Gestion financière
   canManageInvoices: boolean;
@@ -65,14 +68,15 @@ export interface MenuPermissions {
 })
 export class RolePermissionsService {
   private rolePermissionsMap: { [role: string]: MenuPermissions } = {
-    // USER sans entreprise
+    // USER sans entreprise - Peut créer/rejoindre une entreprise, voir ses demandes et invitations
     'NO_TENANT': {
       canAccessHome: true,
       canAccessDashboard: false,
-      canJoinCompany: true,
-      canViewMyRequests: true,
-      canViewReceivedRequests: false,
-      canCreateCompany: true,
+      canJoinCompany: true, // Peut envoyer une demande pour rejoindre une entreprise
+      canViewMyRequests: true, // Peut voir SES demandes envoyées
+      canViewReceivedRequests: false, // N'a pas d'entreprise donc pas de demandes reçues
+      canCreateCompany: true, // Peut créer une entreprise
+      canViewInvitations: true, // Peut voir les invitations reçues pour rejoindre des entreprises
       canManageInvoices: false,
       canManageQuotes: false,
       canManageExpenses: false,
@@ -98,14 +102,15 @@ export class RolePermissionsService {
       canViewLogs: false
     },
     
-    // TEAM MEMBER
+    // TEAM MEMBER - Accès de base, consultation, collaboration, pas d'admin
     'Team Member': {
       canAccessHome: true,
       canAccessDashboard: true,
-      canJoinCompany: false,
-      canViewMyRequests: false,
-      canViewReceivedRequests: false,
-      canCreateCompany: false,
+      canJoinCompany: true, // Peut rejoindre d'autres entreprises
+      canViewMyRequests: true, // Peut voir l'historique de ses demandes envoyées
+      canViewReceivedRequests: false, // N'est pas owner, ne gère pas les demandes
+      canCreateCompany: false, // Fait déjà partie d'une entreprise
+      canViewInvitations: false, // Fait déjà partie d'une entreprise
       canManageInvoices: false,
       canManageQuotes: false,
       canManageExpenses: false,
@@ -135,14 +140,15 @@ export class RolePermissionsService {
     'Accountant': {
       canAccessHome: true,
       canAccessDashboard: true,
-      canJoinCompany: false,
-      canViewMyRequests: false,
+      canJoinCompany: true,
+      canViewMyRequests: true,
       canViewReceivedRequests: false,
       canCreateCompany: false,
       canManageInvoices: true,
       canManageQuotes: true,
       canManageExpenses: true,
       canViewPersonalExpenses: true,
+      canViewInvitations: false,
       canManageUsers: false,
       canInviteUsers: false,
       canManageRoles: false,
@@ -168,14 +174,15 @@ export class RolePermissionsService {
     'Business Admin': {
       canAccessHome: true,
       canAccessDashboard: true,
-      canJoinCompany: false,
-      canViewMyRequests: false,
+      canJoinCompany: true,
+      canViewMyRequests: true,
       canViewReceivedRequests: true,
       canCreateCompany: false,
       canManageInvoices: true,
       canManageQuotes: true,
       canManageExpenses: true,
       canViewPersonalExpenses: true,
+      canViewInvitations: false,
       canManageUsers: true,
       canInviteUsers: true,
       canManageRoles: true,
@@ -197,14 +204,15 @@ export class RolePermissionsService {
       canViewLogs: false
     },
     
-    // BUSINESS OWNER
+    // BUSINESS OWNER - Tous les droits sur l'entreprise
     'Business Owner': {
       canAccessHome: true,
       canAccessDashboard: true,
-      canJoinCompany: false,
-      canViewMyRequests: false,
-      canViewReceivedRequests: true,
-      canCreateCompany: false,
+      canJoinCompany: true, // Peut rejoindre d'autres entreprises
+      canViewMyRequests: true, // Peut voir l'historique de ses demandes
+      canViewReceivedRequests: true, // Peut voir et gérer les demandes pour rejoindre SON entreprise
+      canCreateCompany: true, // Possède déjà une entreprise
+      canViewInvitations: false, // Possède déjà une entreprise
       canManageInvoices: true,
       canManageQuotes: true,
       canManageExpenses: true,
@@ -234,14 +242,15 @@ export class RolePermissionsService {
     'Platform Admin': {
       canAccessHome: true,
       canAccessDashboard: true,
-      canJoinCompany: false,
-      canViewMyRequests: false,
+      canJoinCompany: true,
+      canViewMyRequests: true,
       canViewReceivedRequests: false,
       canCreateCompany: false,
       canManageInvoices: true,
       canManageQuotes: true,
       canManageExpenses: true,
       canViewPersonalExpenses: true,
+      canViewInvitations: false,
       canManageUsers: true,
       canInviteUsers: true,
       canManageRoles: true,
@@ -302,7 +311,7 @@ export class RolePermissionsService {
     }
 
     // Section Entreprise
-    if (permissions.canJoinCompany || permissions.canViewMyRequests || permissions.canViewReceivedRequests) {
+    if (permissions.canJoinCompany || permissions.canViewMyRequests || permissions.canViewReceivedRequests || permissions.canViewInvitations) {
       menu.push({
         label: '',
         icon: '',
@@ -312,7 +321,7 @@ export class RolePermissionsService {
 
       if (permissions.canJoinCompany) {
         menu.push({
-          label: 'Rejoindre',
+          label: 'Rejoindre une entreprise',
           icon: 'search',
           route: '/tenant/join'
         });
@@ -320,16 +329,25 @@ export class RolePermissionsService {
 
       if (permissions.canViewMyRequests) {
         menu.push({
-          label: 'Mes demandes',
+          label: 'Mes demandes envoyées',
           icon: 'pending_actions',
           route: '/tenant/my-requests',
           badge: pendingCount
         });
       }
 
+      if (permissions.canViewInvitations) {
+        menu.push({
+          label: 'Invitations reçues',
+          icon: 'mail',
+          route: '/tenant/invitations',
+          badge: receivedCount
+        });
+      }
+
       if (permissions.canViewReceivedRequests) {
         menu.push({
-          label: 'Demandes reçues',
+          label: 'Demandes de rejointe',
           icon: 'approval',
           route: '/dashboard/pending-requests',
           badge: receivedCount
@@ -427,22 +445,14 @@ export class RolePermissionsService {
       menu.push({
         label: 'Membres',
         icon: 'group',
-        route: '/team'
+        route: '/settings/users'
       });
-
-      if (permissions.canInviteUsers) {
-        menu.push({
-          label: 'Inviter',
-          icon: 'person_add',
-          route: '/team/invite'
-        });
-      }
 
       if (permissions.canManageRoles) {
         menu.push({
-          label: 'Rôles',
+          label: 'Rôles personnalisés',
           icon: 'shield',
-          route: '/roles'
+          route: '/settings/roles'
         });
       }
     }
@@ -569,7 +579,7 @@ export class RolePermissionsService {
       '/tasks': permissions.canViewTasks,
       '/team': permissions.canViewTeam || permissions.canManageUsers,
       '/team/invite': permissions.canInviteUsers,
-      '/roles': permissions.canManageRoles,
+      '/settings/roles': permissions.canManageRoles,
       '/ai/alerts': permissions.canViewAIAlerts,
       '/ai/assistant': permissions.canUseAIFeatures,
       '/admin/tenants': permissions.canManageTenants,

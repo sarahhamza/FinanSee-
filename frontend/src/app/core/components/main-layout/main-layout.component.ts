@@ -52,6 +52,7 @@ export class MainLayoutComponent implements OnInit {
     this.tenantService.currentTenant$.subscribe(tenant => {
       this.currentTenant = tenant;
       this.checkUserRole();
+      this.loadRequestCounts();
       this.updateMenu();
     });
 
@@ -98,6 +99,36 @@ export class MainLayoutComponent implements OnInit {
       this.pendingCount,
       this.receivedCount
     );
+  }
+
+  loadRequestCounts(): void {
+    // Charger les demandes envoyées par l'utilisateur (mes demandes)
+    this.tenantService.getMyJoinRequests().subscribe({
+      next: (requests) => {
+        this.pendingCount = requests.filter(r => r.status === 'pending').length;
+        this.updateMenu();
+      },
+      error: (error) => {
+        console.error('Error loading my requests:', error);
+        this.pendingCount = 0;
+      }
+    });
+
+    // Charger les demandes reçues si Business Owner
+    if (this.currentTenant && this.isBusinessOwner) {
+      this.tenantService.getTenantJoinRequests(this.currentTenant.tenantId, 'pending').subscribe({
+        next: (requests) => {
+          this.receivedCount = requests.length;
+          this.updateMenu();
+        },
+        error: (error) => {
+          console.error('Error loading received requests:', error);
+          this.receivedCount = 0;
+        }
+      });
+    } else {
+      this.receivedCount = 0;
+    }
   }
 
   toggleSidebar(): void {

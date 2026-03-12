@@ -104,6 +104,43 @@ export class InvitationController {
     }
   }
 
+  // US-17: Invite member directly with account creation
+  static async inviteMemberDirect(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { email, firstName, lastName, tenantId, roleId } = req.body;
+      const userId = req.user?.userId;
+
+      if (!userId) {
+        return res.status(401).json({ error: 'Unauthorized' });
+      }
+
+      if (!email || !firstName || !lastName || !tenantId || !roleId) {
+        return res.status(400).json({ error: 'Missing required fields' });
+      }
+
+      const result = await InvitationService.inviteMemberDirect({
+        email,
+        firstName,
+        lastName,
+        tenantId,
+        roleId,
+        invitedBy: userId,
+      });
+
+      res.status(201).json(result);
+    } catch (error: any) {
+      logger.error('Invite member direct error:', error);
+      if (error.message === 'Access denied' || error.message === 'Insufficient permissions to invite users') {
+        return res.status(403).json({ error: error.message });
+      }
+      if (error.message === 'User is already a member of this tenant') {
+        return res.status(409).json({ error: error.message });
+      }
+      return next(error);
+    }
+  }
+
+  // Get tenant invitations
   static async getTenantInvitations(req: Request, res: Response, next: NextFunction) {
     try {
       const { tenantId } = req.params;
@@ -125,6 +162,7 @@ export class InvitationController {
     }
   }
 
+  // Cancel invitation
   static async cancelInvitation(req: Request, res: Response, next: NextFunction) {
     try {
       const { id } = req.params;
@@ -143,6 +181,27 @@ export class InvitationController {
         return res.status(403).json({ error: error.message });
       }
       if (error.message === 'Invitation not found') {
+        return res.status(404).json({ error: error.message });
+      }
+      return next(error);
+    }
+  }
+
+  // Get invitations for current user
+  static async getMyInvitations(req: Request, res: Response, next: NextFunction) {
+    try {
+      const userId = req.user?.userId;
+
+      if (!userId) {
+        return res.status(401).json({ error: 'Unauthorized' });
+      }
+
+      const invitations = await InvitationService.getMyInvitations(userId);
+
+      res.status(200).json(invitations);
+    } catch (error: any) {
+      logger.error('Get my invitations error:', error);
+      if (error.message === 'User not found') {
         return res.status(404).json({ error: error.message });
       }
       return next(error);

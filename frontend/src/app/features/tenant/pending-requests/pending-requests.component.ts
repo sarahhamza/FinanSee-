@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
@@ -25,7 +25,8 @@ export class PendingRequestsComponent implements OnInit {
 
   constructor(
     private tenantService: TenantService,
-    private router: Router
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -52,15 +53,19 @@ export class PendingRequestsComponent implements OnInit {
     if (!this.currentTenant) return;
     
     this.loading = true;
+    this.cdr.detectChanges();
+    
     this.tenantService.getTenantJoinRequests(this.currentTenant.tenantId, 'pending').subscribe({
       next: (requests) => {
         this.requests = requests;
         this.pendingCount = requests.length;
         this.loading = false;
+        this.cdr.detectChanges();
       },
       error: (error) => {
         console.error('Error loading requests:', error);
         this.loading = false;
+        this.cdr.detectChanges();
       }
     });
   }

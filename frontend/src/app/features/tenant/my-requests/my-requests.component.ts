@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { TenantService } from '../../../core/services/tenant.service';
@@ -17,7 +17,8 @@ export class MyRequestsComponent implements OnInit {
 
   constructor(
     private tenantService: TenantService,
-    private router: Router
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -26,14 +27,18 @@ export class MyRequestsComponent implements OnInit {
 
   loadRequests(): void {
     this.loading = true;
+    this.cdr.detectChanges();
+    
     this.tenantService.getMyJoinRequests().subscribe({
       next: (requests) => {
         this.requests = requests;
         this.loading = false;
+        this.cdr.detectChanges();
       },
       error: (error) => {
         console.error('Error loading requests:', error);
         this.loading = false;
+        this.cdr.detectChanges();
       }
     });
   }
@@ -100,6 +105,12 @@ export class MyRequestsComponent implements OnInit {
   accessTenant(request: JoinRequest): void {
     if (request.status !== 'approved') return;
     // Navigate to the tenant's dashboard
+    // Vérifier si l'utilisateur a déjà un tenant
+    const currentTenant = this.tenantService.getCurrentTenant();
+    if (currentTenant) {
+      alert('Vous faites déjà partie d\'une entreprise. Pour rejoindre une autre entreprise, veuillez d\'abord quitter votre entreprise actuelle.');
+      return;
+    }
     this.router.navigate(['/dashboard']);
   }
 

@@ -365,4 +365,90 @@ export class EmailService {
       throw new Error('Failed to send join request rejected notification');
     }
   }
-}
+  // New: Send member invitation with credentials
+  static async sendMemberInvitationEmail(data: {
+    email: string;
+    password: string;
+    firstName: string;
+    tenantName: string;
+    roleName: string;
+    inviterName: string;
+  }): Promise<void> {
+    const SMTP_HOST = process.env.SMTP_HOST || 'smtp.gmail.com';
+    const SMTP_PORT = parseInt(process.env.SMTP_PORT || '587');
+    const SMTP_USER = process.env.SMTP_USER || '';
+    const SMTP_PASSWORD = process.env.SMTP_PASSWORD || '';
+    const EMAIL_FROM = process.env.EMAIL_FROM || 'noreply@finansee.com';
+    const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:4200';
+
+    const loginUrl = `${FRONTEND_URL}/login`;
+    
+    const mailOptions = {
+      from: EMAIL_FROM,
+      to: data.email,
+      subject: `🎉 Bienvenue chez ${data.tenantName} - Vos identifiants FinanSee`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h1 style="color: #667eea;">🎉 Bienvenue sur FinanSee!</h1>
+          <p>Bonjour ${data.firstName},</p>
+          <p><strong>${data.inviterName}</strong> vous a invité à rejoindre <strong>${data.tenantName}</strong> en tant que <strong>${data.roleName}</strong>.</p>
+          
+          <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 24px; border-radius: 12px; margin: 24px 0; color: white;">
+            <h2 style="margin: 0 0 16px 0; color: white; font-size: 18px;">🔐 Vos identifiants de connexion</h2>
+            <div style="background: rgba(255,255,255,0.2); padding: 16px; border-radius: 8px; margin-bottom: 12px;">
+              <p style="margin: 0; font-weight: 600;">Email:</p>
+              <p style="margin: 4px 0 0 0; font-size: 18px; font-family: 'Courier New', monospace;">${data.email}</p>
+            </div>
+            <div style="background: rgba(255,255,255,0.2); padding: 16px; border-radius: 8px;">
+              <p style="margin: 0; font-weight: 600;">Mot de passe temporaire:</p>
+              <p style="margin: 4px 0 0 0; font-size: 18px; font-family: 'Courier New', monospace; letter-spacing: 2px;">${data.password}</p>
+            </div>
+          </div>
+
+          <div style="background-color: #fff3cd; padding: 16px; border-radius: 8px; margin: 16px 0; border-left: 4px solid #ffc107;">
+            <p style="margin: 0; color: #856404;"><strong>⚠️ Important:</strong> Pour votre sécurité, nous vous recommandons de changer ce mot de passe temporaire dès votre première connexion.</p>
+          </div>
+
+          <a href="${loginUrl}" style="display: inline-block; padding: 14px 32px; background-color: #667eea; color: white; text-decoration: none; border-radius: 8px; margin: 16px 0; font-weight: 600; font-size: 16px;">
+            🚀 Se connecter maintenant
+          </a>
+
+          <div style="background-color: #f0f4ff; padding: 20px; border-radius: 8px; margin: 24px 0;">
+            <h3 style="color: #667eea; margin: 0 0 12px 0;">📋 Informations de votre compte</h3>
+            <p style="margin: 8px 0;"><strong>Entreprise:</strong> ${data.tenantName}</p>
+            <p style="margin: 8px 0;"><strong>Rôle:</strong> ${data.roleName}</p>
+            <p style="margin: 8px 0;"><strong>Invité par:</strong> ${data.inviterName}</p>
+          </div>
+
+          <p style="color: #666;">Si vous pensez avoir reçu ce message par erreur, veuillez l'ignorer.</p>
+          
+          <hr style="margin: 24px 0; border: none; border-top: 1px solid #e0e0e0;">
+          <p style="color: #666; font-size: 12px;">FinanSee - Plateforme SaaS de Gestion d'Entreprise avec IA</p>
+        </div>
+      `,
+    };
+
+    try {
+      if (!SMTP_USER || !SMTP_PASSWORD) {
+        logger.warn('Email service not configured. Skipping member invitation email send.');
+        logger.info('Member credentials:', { email: data.email, password: data.password });
+        return;
+      }
+
+      const transporter = nodemailer.createTransport({
+        host: SMTP_HOST,
+        port: SMTP_PORT,
+        secure: SMTP_PORT === 465,
+        auth: {
+          user: SMTP_USER,
+          pass: SMTP_PASSWORD,
+        },
+      });
+
+      await transporter.sendMail(mailOptions);
+      logger.info(`Member invitation email sent to ${data.email}`);
+    } catch (error) {
+      logger.error('Error sending member invitation email:', error);
+      throw new Error('Failed to send member invitation email');
+    }
+  }}

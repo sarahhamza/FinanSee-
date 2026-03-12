@@ -75,3 +75,29 @@ export interface SearchTenantResult {
     lastName: string;
   } | null;
 }
+
+export interface Invitation {
+  id: string;
+  email: string;
+  tenantId: string;
+  roleId: string;
+  token: string;
+  invitedBy: string;
+  status: 'pending' | 'accepted' | 'rejected' | 'cancelled';
+  expiresAt: Date;
+  createdAt: Date;
+  updatedAt: Date;
+  tenant?: Tenant;
+  role?: Role;
+  inviter?: User;
+}
+
+export interface TaxRate {
+  id: string;
+  tenantId: string;
+  name: string;
+  rate: number;
+  isDefault: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}

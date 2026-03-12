@@ -61,7 +61,7 @@ export const routes: Routes = [
         loadComponent: () => import('./features/tenant/create-tenant/create-tenant.component').then(m => m.CreateTenantComponent),
         canActivate: [authGuard, rolePermissionGuard],
         data: {
-          requiredPermission: 'canCreateTenant'
+          requiredPermission: 'canCreateCompany'
         }
       },
       {
@@ -69,7 +69,7 @@ export const routes: Routes = [
         loadComponent: () => import('./features/tenant/join-tenant/join-tenant.component').then(m => m.JoinTenantComponent),
         canActivate: [authGuard, rolePermissionGuard],
         data: {
-          requiredPermission: 'canJoinTenant'
+          requiredPermission: 'canJoinCompany'
         }
       },
       {
@@ -81,11 +81,19 @@ export const routes: Routes = [
         }
       },
       {
+        path: 'tenant/invitations',
+        loadComponent: () => import('./features/tenant/invitations/invitations.component').then(m => m.InvitationsComponent),
+        canActivate: [authGuard, rolePermissionGuard],
+        data: {
+          requiredPermission: 'canViewInvitations'
+        }
+      },
+      {
         path: 'dashboard/pending-requests',
         loadComponent: () => import('./features/tenant/pending-requests/pending-requests.component').then(m => m.PendingRequestsComponent),
         canActivate: [authGuard, rolePermissionGuard],
         data: {
-          requiredPermission: 'canManageJoinRequests'
+          requiredPermission: 'canViewReceivedRequests'
         }
       },
       {
@@ -95,6 +103,15 @@ export const routes: Routes = [
         data: {
           requiredPermission: 'canManageUsers',
           action: 'Gestion des utilisateurs'
+        }
+      },
+      {
+        path: 'settings/roles',
+        loadComponent: () => import('./features/settings/custom-roles/custom-roles.component').then(m => m.CustomRolesComponent),
+        canActivate: [authGuard, rolePermissionGuard],
+        data: {
+          requiredPermission: 'canManageRoles',
+          action: 'Gestion des rôles'
         }
       },
       {

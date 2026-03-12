@@ -1,0 +1,127 @@
+<div class="invitations-container">
+  <!-- Header -->
+  <div class="page-header">
+    <button class="back-button" routerLink="/home">
+      <span class="material-symbols-outlined">arrow_back</span>
+    </button>
+    <div class="header-content">
+      <span class="material-symbols-outlined header-icon">mail</span>
+      <div>
+        <h1>Invitations Reçues</h1>
+        <p>Gérez les invitations à rejoindre des entreprises</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading-state">
+    <div class="spinner-large"></div>
+    <p>Chargement de vos invitations...</p>
+  </div>
+
+  <!-- No Invitations -->
+  <div *ngIf="!loading && invitations.length === 0" class="empty-state">
+    <span class="material-symbols-outlined empty-icon">mail_outline</span>
+    <h2>Aucune invitation</h2>
+    <p>Vous n'avez pas d'invitations en attente pour le moment.</p>
+    <button class="btn-secondary" routerLink="/home">
+      <span class="material-symbols-outlined">home</span>
+      Retour à l'accueil
+    </button>
+  </div>
+
+  <!-- Invitations List -->
+  <div *ngIf="!loading && invitations.length > 0" class="invitations-list">
+    <div *ngFor="let invitation of invitations" class="invitation-card" [class]="'status-' + invitation.status">
+      <!-- Status Banner -->
+      <div class="status-banner" [ngClass]="getStatusBadgeClass(invitation.status)">
+        <span class="material-symbols-outlined">
+          {{ invitation.status === 'pending' ? 'schedule' : 
+             invitation.status === 'accepted' ? 'check_circle' : 
+             invitation.status === 'rejected' ? 'cancel' : 'block' }}
+        </span>
+        <span class="status-label">{{ getStatusLabel(invitation.status) }}</span>
+      </div>
+
+      <!-- Invitation Header -->
+      <div class="invitation-header">
+        <div class="company-info">
+          <div class="company-avatar">
+            <span class="material-symbols-outlined">business</span>
+          </div>
+          <div class="company-details">
+            <h3>{{ invitation.tenant?.name }}</h3>
+            <p class="invited-by" *ngIf="invitation.inviter">
+              <span class="material-symbols-outlined">person</span>
+              Invité par {{ invitation.inviter.firstName }} {{ invitation.inviter.lastName }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Expired Badge -->
+        <div *ngIf="isExpired(invitation) && invitation.status === 'pending'" class="expired-badge">
+          <span class="material-symbols-outlined">schedule</span>
+          Expirée
+        </div>
+      </div>
+
+      <!-- Invitation Details -->
+      <div class="invitation-details">
+        <div class="detail-row">
+          <div class="detail-item">
+            <span class="material-symbols-outlined">badge</span>
+            <div>
+              <strong>Rôle proposé</strong>
+              <p>{{ invitation.role?.name }}</p>
+            </div>
+          </div>
+          <div class="detail-item">
+            <span class="material-symbols-outlined">calendar_today</span>
+            <div>
+              <strong>Date d'invitation</strong>
+              <p>{{ formatDate(invitation.createdAt) }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-row">
+          <div class="detail-item">
+            <span class="material-symbols-outlined">event_available</span>
+            <div>
+              <strong>Valide jusqu'au</strong>
+              <p [class.text-danger]="isExpired(invitation)">{{ formatDate(invitation.expiresAt) }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="invitation-actions" *ngIf="invitation.status === 'pending' && !isExpired(invitation)">
+        <button 
+          class="btn-success" 
+          (click)="acceptInvitation(invitation)"
+          [disabled]="isProcessing(invitation.id)">
+          <span class="material-symbols-outlined">check_circle</span>
+          {{ isProcessing(invitation.id) ? 'Acceptation...' : 'Accepter' }}
+        </button>
+        <button 
+          class="btn-danger" 
+          (click)="rejectInvitation(invitation)"
+          [disabled]="isProcessing(invitation.id)">
+          <span class="material-symbols-outlined">cancel</span>
+          {{ isProcessing(invitation.id) ? 'Refus...' : 'Refuser' }}
+        </button>
+      </div>
+
+      <!-- Info for expired/processed invitations -->
+      <div class="invitation-info" *ngIf="invitation.status !== 'pending' || isExpired(invitation)">
+        <p class="info-text">
+          <span class="material-symbols-outlined">info</span>
+          {{ invitation.status !== 'pending' 
+             ? 'Cette invitation a déjà été traitée.' 
+             : 'Cette invitation a expiré.' }}
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
