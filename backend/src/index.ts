@@ -1,5 +1,5 @@
 import express, { Application, Request, Response } from 'express';
-import dotenv from 'dotenv';
+import 'dotenv/config';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
@@ -16,9 +16,10 @@ import invitationRoutes from './routes/invitation.routes';
 import joinRequestRoutes from './routes/join-request.routes';
 import taxRateRoutes from './routes/tax-rate.routes';
 import customRoleRoutes from './routes/custom-role.routes';
-
-// Load environment variables
-dotenv.config();
+import clientRoutes from './routes/client.routes';
+import invoiceRoutes from './routes/invoice.routes';
+import expenseRoutes from './routes/expense.routes';
+import riskRoutes from './routes/risk.routes';
 
 const app: Application = express();
 const PORT = process.env.PORT || 3000;
@@ -51,6 +52,10 @@ app.use(`${API_PREFIX}/invitations`, invitationRoutes);
 app.use(`${API_PREFIX}/join-requests`, joinRequestRoutes);
 app.use(`${API_PREFIX}/tax-rates`, taxRateRoutes);
 app.use(`${API_PREFIX}/custom-roles`, customRoleRoutes);
+app.use(`${API_PREFIX}/clients`, clientRoutes);
+app.use(`${API_PREFIX}/invoices`, invoiceRoutes);
+app.use(`${API_PREFIX}/expenses`, expenseRoutes);
+app.use(`${API_PREFIX}/risk`, riskRoutes);
 
 // 404 handler
 app.use((_req: Request, res: Response) => {

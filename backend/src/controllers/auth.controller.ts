@@ -48,7 +48,10 @@ export class AuthController {
       res.status(200).json(result);
     } catch (error: any) {
       logger.error('Login error:', error);
-      if (error.message === 'Invalid credentials' || error.message === 'Please verify your email before logging in') {
+      if (
+        error.message === 'Invalid credentials' ||
+        error.message?.startsWith('Please verify your email before logging in')
+      ) {
         return res.status(401).json({ error: error.message });
       }
       return next(error);

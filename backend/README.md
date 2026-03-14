@@ -113,7 +113,7 @@ backend/
 - userId, tenantId, roleId
 - Unique constraint : (userId, tenantId)
 
-## 🌐 Routes API (Sprint 1)
+## 🌐 Routes API
 
 ### Auth (`/api/auth`)
 - `POST /register` - US-001 : Inscription
@@ -139,6 +139,43 @@ backend/
 - `POST /:id/resend` - Renvoyer invitation
 - `GET /verify/:token` - US-008 : Vérifier token
 - `POST /accept/:token` - US-008 : Accepter invitation
+
+### Clients (`/api/clients`)
+- `GET /stats` - KPI portefeuille client
+- `GET /` - Liste et recherche clients
+- `GET /:id` - Détail client
+- `POST /` - Création client
+- `PUT /:id` - Mise à jour client
+- `DELETE /:id` - Suppression client (si aucune facture liée)
+
+### Factures (`/api/invoices`)
+- `GET /stats` - KPI facturation et recouvrement
+- `GET /` - Liste des factures
+- `GET /:id` - Détail facture + lignes
+- `POST /` - Création facture
+- `PATCH /:id/status` - Changement de statut métier
+- `DELETE /:id` - Suppression d'une facture brouillon
+
+### Dépenses (`/api/expenses`)
+- `GET /stats` - KPI dépenses
+- `GET /by-category` - Répartition par catégorie
+- `GET /categories` - Catégories de dépenses
+- `POST /categories` - Création catégorie personnalisée
+- `GET /` - Liste des dépenses
+- `GET /:id` - Détail dépense
+- `POST /` - Création dépense
+- `PUT /:id` - Mise à jour dépense
+- `PATCH /:id/status` - Validation / rejet
+- `DELETE /:id` - Suppression dépense
+
+### Risques IA (`/api/risk`)
+- `POST /analyze` - Lancer l'analyse de risques
+- `GET /score` - Score de risque consolidé
+- `GET /alerts` - Alertes actives
+- `PATCH /alerts/:id/read` - Marquer une alerte comme lue
+- `PATCH /alerts/:id/dismiss` - Masquer une alerte
+- `GET /kpis` - KPI financiers consolidés
+- `GET /trend` - Tendance revenus / dépenses sur 6 mois
 
 ## 🔐 Sécurité
 

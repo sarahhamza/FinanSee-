@@ -122,8 +122,8 @@ export class AuthService {
       throw new Error('Invalid credentials');
     }
 
-    // Check if email is verified
-    if (!user.emailVerified) {
+    // In development we allow login without email verification to simplify local testing.
+    if (!user.emailVerified && process.env.NODE_ENV !== 'development') {
       throw new Error('Please verify your email before logging in. Check your inbox for the verification link.');
     }
 
