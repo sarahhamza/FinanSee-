@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { literal } from 'sequelize';
 import { RiskEngineService } from '../services/risk-engine.service';
 import { RiskAlert } from '../models/risk-alert.model';
 
@@ -50,7 +51,7 @@ export class RiskController {
       const alerts = await RiskAlert.findAll({
         where: { tenantId, isDismissed: false },
         order: [
-          ['severity', 'ASC'],
+          [literal("CASE severity WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END"), 'ASC'],
           ['detectedAt', 'DESC'],
         ],
       });

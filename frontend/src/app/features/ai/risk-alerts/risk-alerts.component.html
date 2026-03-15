@@ -1,4 +1,5 @@
 ﻿<div class="page-shell" *ngIf="currentTenant; else noTenant">
+  <!-- Hero -->
   <section class="hero-card">
     <div>
       <p class="eyebrow">FinanSee AI · cockpit prédictif</p>
@@ -6,55 +7,129 @@
       <p class="lede">
         Consolidez les retards de paiement, tensions de trésorerie, anomalies de dépenses et signaux de rentabilité dans un seul cockpit.
       </p>
+      <p class="last-analysis" *ngIf="lastAnalysisTime">Dernière analyse aujourd'hui à {{ lastAnalysisTime }}</p>
     </div>
-    <button class="btn-primary analysis-btn" (click)="runAnalysis()" [disabled]="isAnalyzing">
+    <button class="btn-primary analysis-btn" (click)="runAnalysis()" [disabled]="isAnalyzing || isLoading">
+      <span class="spinner" *ngIf="isAnalyzing"></span>
       {{ isAnalyzing ? 'Analyse en cours…' : 'Lancer une analyse IA' }}
     </button>
   </section>
 
-  <p class="error" *ngIf="error">{{ error }}</p>
+  <!-- Analysis result banner -->
+  <div class="analysis-banner" *ngIf="analysisResult" [class.clean]="analysisResult.newAlerts === 0">
+    <span *ngIf="analysisResult.newAlerts > 0">
+      ✅ Analyse terminée — <strong>{{ analysisResult.newAlerts }} nouvelle(s) alerte(s)</strong> détectée(s)
+    </span>
+    <span *ngIf="analysisResult.newAlerts === 0">
+      ✅ Analyse terminée — Aucune nouvelle anomalie détectée. Situation saine.
+    </span>
+    <button class="banner-close" (click)="dismissAnalysisResult()">×</button>
+  </div>
 
-  <section class="score-band" *ngIf="riskScore">
-    <div>
+  <p class="error-msg" *ngIf="error">{{ error }}</p>
+
+  <!-- Loading skeletons -->
+  <ng-container *ngIf="isLoading">
+    <div class="skeleton score-skeleton"></div>
+    <div class="skeleton-stats">
+      <div class="skeleton stat-skeleton" *ngFor="let _ of [1,2,3,4]"></div>
+    </div>
+  </ng-container>
+
+  <!-- Score band -->
+  <section class="score-band" *ngIf="riskScore && !isLoading">
+    <div class="score-main">
       <span>Score de risque</span>
-      <strong>{{ riskScore.score }}/100</strong>
+      <strong class="score-value" [class]="scoreLevelClass(riskScore.score)">
+        {{ riskScore.score }}<small>/100</small>
+      </strong>
+      <div class="score-bar-track">
+        <div class="score-bar-fill" [class]="scoreLevelClass(riskScore.score)" [style.width.%]="riskScore.score"></div>
+      </div>
     </div>
     <div>
-      <span>Niveau</span>
-      <strong>{{ riskScore.level }}</strong>
+      <span>Niveau de risque</span>
+      <strong [class]="scoreLevelClass(riskScore.score)">{{ riskScore.level }}</strong>
     </div>
-    <div>
-      <span>Alertes actives</span>
-      <strong>{{ riskScore.details.total }}</strong>
+    <div class="score-breakdown">
+      <span>Répartition</span>
+      <div class="breakdown-chips">
+        <span class="chip chip--critical" *ngIf="riskScore.details.critical">🔴 {{ riskScore.details.critical }} critique(s)</span>
+        <span class="chip chip--high"     *ngIf="riskScore.details.high">🟠 {{ riskScore.details.high }} élevé(s)</span>
+        <span class="chip chip--medium"   *ngIf="riskScore.details.medium">🟡 {{ riskScore.details.medium }} modéré(s)</span>
+        <span class="chip chip--low"      *ngIf="riskScore.details.low">🟢 {{ riskScore.details.low }} faible(s)</span>
+        <span class="chip chip--safe"     *ngIf="riskScore.details.total === 0">✅ Aucune alerte</span>
+      </div>
     </div>
   </section>
 
-  <section class="stats-grid" *ngIf="kpis">
-    <article class="stat-card"><span>CA ce mois</span><strong>{{ formatCurrency(kpis.revenue_this_month) }}</strong></article>
-    <article class="stat-card accent"><span>Dépenses ce mois</span><strong>{{ formatCurrency(kpis.expenses_this_month) }}</strong></article>
-    <article class="stat-card warning"><span>Retards</span><strong>{{ formatCurrency(kpis.overdue_amount) }}</strong></article>
-    <article class="stat-card"><span>Encaissements à venir</span><strong>{{ formatCurrency(kpis.upcoming_receivables) }}</strong></article>
+  <!-- KPI cards -->
+  <section class="stats-grid" *ngIf="kpis && !isLoading">
+    <article class="stat-card">
+      <span>CA ce mois</span>
+      <strong>{{ formatCurrency(kpis.revenue_this_month) }}</strong>
+      <div class="kpi-delta positive"
+           *ngIf="kpiDeltaPercent(kpis.revenue_this_month, kpis.revenue_last_month) !== null && kpiDeltaPercent(kpis.revenue_this_month, kpis.revenue_last_month)! >= 0">
+        ▲ {{ kpiDeltaPercent(kpis.revenue_this_month, kpis.revenue_last_month) }}% vs M-1
+      </div>
+      <div class="kpi-delta negative"
+           *ngIf="kpiDeltaPercent(kpis.revenue_this_month, kpis.revenue_last_month) !== null && kpiDeltaPercent(kpis.revenue_this_month, kpis.revenue_last_month)! < 0">
+        ▼ {{ kpiDeltaPercent(kpis.revenue_this_month, kpis.revenue_last_month) }}% vs M-1
+      </div>
+    </article>
+    <article class="stat-card accent">
+      <span>Dépenses ce mois</span>
+      <strong>{{ formatCurrency(kpis.expenses_this_month) }}</strong>
+      <div class="kpi-delta negative"
+           *ngIf="kpiDeltaPercent(kpis.expenses_this_month, kpis.expenses_last_month) !== null && kpiDeltaPercent(kpis.expenses_this_month, kpis.expenses_last_month)! > 0">
+        ▲ {{ kpiDeltaPercent(kpis.expenses_this_month, kpis.expenses_last_month) }}% vs M-1
+      </div>
+      <div class="kpi-delta positive"
+           *ngIf="kpiDeltaPercent(kpis.expenses_this_month, kpis.expenses_last_month) !== null && kpiDeltaPercent(kpis.expenses_this_month, kpis.expenses_last_month)! < 0">
+        ▼ {{ kpiDeltaPercent(kpis.expenses_this_month, kpis.expenses_last_month) }}% vs M-1
+      </div>
+    </article>
+    <article class="stat-card warning">
+      <span>Retards de paiement</span>
+      <strong>{{ formatCurrency(kpis.overdue_amount) }}</strong>
+      <div class="kpi-sub" *ngIf="kpis.overdue_count">{{ kpis.overdue_count }} facture(s) en retard</div>
+    </article>
+    <article class="stat-card">
+      <span>Encaissements à venir</span>
+      <strong>{{ formatCurrency(kpis.upcoming_receivables) }}</strong>
+    </article>
   </section>
 
-  <section class="content-grid">
+  <!-- Main content grid -->
+  <section class="content-grid" *ngIf="!isLoading">
     <article class="panel">
       <div class="panel-header">
         <div>
-          <h2>Alertes intelligentes</h2>
-          <p>Les alertes sont générées automatiquement à partir des factures, dépenses et indicateurs métier.</p>
+          <h2>
+            Alertes intelligentes
+            <span class="unread-badge" *ngIf="unreadCount > 0">{{ unreadCount }}</span>
+          </h2>
+          <p>Alertes générées automatiquement à partir des factures, dépenses et indicateurs métier.</p>
         </div>
       </div>
 
       <div class="alerts-list" *ngIf="alerts.length; else noAlerts">
-        <div class="alert-card" *ngFor="let alert of alerts" [class]="'severity-' + alert.severity">
+        <div class="alert-card" *ngFor="let alert of alerts"
+             [class]="'severity-' + alert.severity"
+             [class.unread]="!alert.isRead">
           <div class="alert-main">
-            <div>
-              <p class="alert-meta">{{ alert.type }} · {{ severityLabel(alert.severity) }}</p>
+            <div class="alert-icon">{{ alertTypeIcon(alert.type) }}</div>
+            <div class="alert-body">
+              <p class="alert-meta">
+                <span class="alert-type-label">{{ alertTypeLabel(alert.type) }}</span>
+                <span class="severity-pill severity-pill--{{ alert.severity }}">{{ severityLabel(alert.severity) }}</span>
+              </p>
               <h3>{{ alert.title }}</h3>
-              <p>{{ alert.message }}</p>
+              <p class="alert-message">{{ alert.message }}</p>
+              <p class="alert-date">Détecté le {{ alert.detectedAt | date:'dd/MM/yyyy à HH:mm' }}</p>
             </div>
             <div class="alert-actions">
-              <button class="btn-ghost" *ngIf="!alert.isRead" (click)="markRead(alert)">Marquer lu</button>
+              <button class="btn-ghost" *ngIf="!alert.isRead" (click)="markRead(alert)">Lu</button>
               <button class="btn-danger" (click)="dismiss(alert)">Masquer</button>
             </div>
           </div>
@@ -89,7 +164,15 @@
 </ng-template>
 
 <ng-template #noAlerts>
-  <p class="empty">Aucune alerte active. La situation est saine pour le moment.</p>
+  <div class="no-alerts-state">
+    <div class="no-alerts-icon">🛡️</div>
+    <h3>Aucune alerte active</h3>
+    <p>La situation financière semble saine. Lancez une analyse IA pour vérifier vos indicateurs en temps réel.</p>
+    <button class="btn-primary no-alerts-btn" (click)="runAnalysis()" [disabled]="isAnalyzing">
+      <span class="spinner" *ngIf="isAnalyzing"></span>
+      {{ isAnalyzing ? 'Analyse en cours…' : 'Lancer une analyse' }}
+    </button>
+  </div>
 </ng-template>
 
 

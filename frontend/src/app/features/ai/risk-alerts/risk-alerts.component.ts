@@ -1,5 +1,5 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, OnDestroy } from '@angular/core';
+import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
 import { forkJoin } from 'rxjs';
 import { RiskService } from '../../../core/services/risk.service';
 import { TenantService } from '../../../core/services/tenant.service';
@@ -8,11 +8,11 @@ import { FinancialKPIs, RiskAlert, RiskScore, UserTenant } from '../../../core/m
 @Component({
   selector: 'app-risk-alerts',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, DecimalPipe, DatePipe],
   templateUrl: './risk-alerts.component.html',
   styleUrls: ['./risk-alerts.component.scss']
 })
-export class RiskAlertsComponent implements OnInit {
+export class RiskAlertsComponent implements OnInit, OnDestroy {
   currentTenant: UserTenant | null = null;
   alerts: RiskAlert[] = [];
   riskScore: RiskScore | null = null;
@@ -21,6 +21,9 @@ export class RiskAlertsComponent implements OnInit {
   isLoading = false;
   isAnalyzing = false;
   error = '';
+  analysisResult: { newAlerts: number } | null = null;
+  lastAnalysisTime: string | null = null;
+  private dismissTimer: any;
 
   constructor(
     private riskService: RiskService,
@@ -34,6 +37,10 @@ export class RiskAlertsComponent implements OnInit {
         this.loadDashboard();
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.dismissTimer);
   }
 
   loadDashboard(): void {
@@ -64,16 +71,28 @@ export class RiskAlertsComponent implements OnInit {
   runAnalysis(): void {
     if (!this.currentTenant) return;
     this.isAnalyzing = true;
+    this.analysisResult = null;
     this.riskService.runAnalysis(this.currentTenant.tenantId).subscribe({
-      next: () => {
+      next: (result) => {
         this.isAnalyzing = false;
+        this.lastAnalysisTime = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
         this.loadDashboard();
+        setTimeout(() => {
+          this.analysisResult = { newAlerts: result.newAlerts ?? 0 };
+          clearTimeout(this.dismissTimer);
+          this.dismissTimer = setTimeout(() => { this.analysisResult = null; }, 6000);
+        }, 600);
       },
       error: () => {
-        this.error = 'Analyse impossible';
+        this.error = 'Analyse impossible. Vérifiez votre connexion et réessayez.';
         this.isAnalyzing = false;
       }
     });
+  }
+
+  dismissAnalysisResult(): void {
+    this.analysisResult = null;
+    clearTimeout(this.dismissTimer);
   }
 
   markRead(alert: RiskAlert): void {
@@ -97,6 +116,48 @@ export class RiskAlertsComponent implements OnInit {
       case 'medium': return 'Modéré';
       default: return 'Faible';
     }
+  }
+
+  alertTypeIcon(type: string): string {
+    switch (type) {
+      case 'OVERDUE_INVOICE': return '📄';
+      case 'PAYMENT_DELAY':   return '⏰';
+      case 'CASH_FLOW':       return '💸';
+      case 'EXPENSE_ANOMALY': return '📊';
+      case 'INVOICE_ANOMALY': return '🔍';
+      case 'PROFITABILITY':   return '📉';
+      default: return '⚠️';
+    }
+  }
+
+  alertTypeLabel(type: string): string {
+    switch (type) {
+      case 'OVERDUE_INVOICE': return 'Facture en retard';
+      case 'PAYMENT_DELAY':   return 'Retard de paiement';
+      case 'CASH_FLOW':       return 'Trésorerie';
+      case 'EXPENSE_ANOMALY': return 'Anomalie dépense';
+      case 'INVOICE_ANOMALY': return 'Anomalie facture';
+      case 'PROFITABILITY':   return 'Rentabilité';
+      default: return type;
+    }
+  }
+
+  scoreLevelClass(score: number): string {
+    if (score >= 75) return 'level-critical';
+    if (score >= 50) return 'level-high';
+    if (score >= 25) return 'level-medium';
+    return 'level-safe';
+  }
+
+  kpiDeltaPercent(current: number | null | undefined, previous: number | null | undefined): number | null {
+    const c = Number(current ?? 0);
+    const p = Number(previous ?? 0);
+    if (!p) return null;
+    return Math.round(((c - p) / Math.abs(p)) * 100);
+  }
+
+  get unreadCount(): number {
+    return this.alerts.filter(a => !a.isRead).length;
   }
 
   formatCurrency(value: number | string | null | undefined): string {
