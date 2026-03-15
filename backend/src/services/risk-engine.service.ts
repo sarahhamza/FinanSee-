@@ -1,4 +1,4 @@
-import { Op } from 'sequelize';
+﻿import { Op } from 'sequelize';
 import { Invoice } from '../models/invoice.model';
 import { Client } from '../models/client.model';
 import { RiskAlert, RiskSeverity } from '../models/risk-alert.model';
@@ -7,12 +7,12 @@ import { logger } from '../utils/logger';
 import { TenantAccessService } from './tenant-access.service';
 
 /**
- * Swiver IA — Rule-based Risk Detection Engine
+ * FinanSee AI â€” Rule-based Risk Detection Engine
  *
  * Analyses invoices, expenses, and client data to detect:
  *  1. Overdue invoices and high payment-delay rates
  *  2. Cash-flow stress (receivables vs average monthly expenses)
- *  3. Expense anomalies via Z-score (requires ≥5 data points per category)
+ *  3. Expense anomalies via Z-score (requires â‰¥5 data points per category)
  *  4. Low / negative profitability over the last 90 days
  */
 export class RiskEngineService {
@@ -77,7 +77,7 @@ export class RiskEngineService {
           type: 'OVERDUE_INVOICE',
           severity,
           title: `Facture en retard : ${inv.invoiceNumber}`,
-          message: `La facture ${inv.invoiceNumber} (${Number(inv.total).toFixed(2)} €) pour ${clientName} est en retard de ${daysOverdue} jour(s).`,
+          message: `La facture ${inv.invoiceNumber} (${Number(inv.total).toFixed(2)} â‚¬) pour ${clientName} est en retard de ${daysOverdue} jour(s).`,
           entityType: 'invoice',
           entityId: inv.id,
           metadata: {
@@ -114,8 +114,8 @@ export class RiskEngineService {
           tenantId,
           type: 'PAYMENT_DELAY',
           severity: 'high',
-          title: 'Taux de retard de paiement élevé',
-          message: `${overdueCount} sur ${totalOpen} factures ouvertes (${Math.round((overdueCount / totalOpen) * 100)} %) sont en retard. Risque de liquidité.`,
+          title: 'Taux de retard de paiement Ã©levÃ©',
+          message: `${overdueCount} sur ${totalOpen} factures ouvertes (${Math.round((overdueCount / totalOpen) * 100)} %) sont en retard. Risque de liquiditÃ©.`,
           entityType: 'general',
           metadata: { overdueCount, totalOpen, rate: overdueCount / totalOpen },
           detectedAt: new Date(),
@@ -172,8 +172,8 @@ export class RiskEngineService {
           tenantId,
           type: 'CASH_FLOW',
           severity,
-          title: 'Risque de tension de trésorerie',
-          message: `Encaissements attendus : ${receivableAmount.toFixed(0)} € — soit moins de 50 % des dépenses mensuelles moyennes (${monthlyExpenses.toFixed(0)} €). Tension de trésorerie détectée.`,
+          title: 'Risque de tension de trÃ©sorerie',
+          message: `Encaissements attendus : ${receivableAmount.toFixed(0)} â‚¬ â€” soit moins de 50 % des dÃ©penses mensuelles moyennes (${monthlyExpenses.toFixed(0)} â‚¬). Tension de trÃ©sorerie dÃ©tectÃ©e.`,
           entityType: 'general',
           metadata: { receivableAmount, monthlyExpenses, ratio: receivableAmount / monthlyExpenses },
           detectedAt: new Date(),
@@ -229,8 +229,8 @@ export class RiskEngineService {
           tenantId,
           type: 'EXPENSE_ANOMALY',
           severity,
-          title: 'Dépense anormale détectée',
-          message: `Dépense « ${anomaly.description} » (${Number(anomaly.total_amount).toFixed(2)} €) dépasse de ${zScore.toFixed(1)}σ la moyenne habituelle (~${Number(anomaly.avg_amount).toFixed(0)} €).`,
+          title: 'DÃ©pense anormale dÃ©tectÃ©e',
+          message: `DÃ©pense Â« ${anomaly.description} Â» (${Number(anomaly.total_amount).toFixed(2)} â‚¬) dÃ©passe de ${zScore.toFixed(1)}Ïƒ la moyenne habituelle (~${Number(anomaly.avg_amount).toFixed(0)} â‚¬).`,
           entityType: 'expense',
           entityId: anomaly.id,
           metadata: {
@@ -288,8 +288,8 @@ export class RiskEngineService {
             tenantId,
             type: 'PROFITABILITY',
             severity,
-            title: margin < 0 ? 'Activité déficitaire !' : 'Marge bénéficiaire faible',
-            message: `Sur les 90 derniers jours — Revenus : ${revenueAmount.toFixed(0)} €, Dépenses : ${expensesAmount.toFixed(0)} €. Marge nette : ${(margin * 100).toFixed(1)} %.`,
+            title: margin < 0 ? 'ActivitÃ© dÃ©ficitaire !' : 'Marge bÃ©nÃ©ficiaire faible',
+            message: `Sur les 90 derniers jours â€” Revenus : ${revenueAmount.toFixed(0)} â‚¬, DÃ©penses : ${expensesAmount.toFixed(0)} â‚¬. Marge nette : ${(margin * 100).toFixed(1)} %.`,
             entityType: 'general',
             metadata: { revenue: revenueAmount, expenses: expensesAmount, profitMargin: margin },
             detectedAt: new Date(),
@@ -303,7 +303,7 @@ export class RiskEngineService {
     return alerts;
   }
 
-  /** Compute a 0–100 risk score from active (non-dismissed) alerts */
+  /** Compute a 0â€“100 risk score from active (non-dismissed) alerts */
   static async getRiskScore(tenantId: string) {
     const activeAlerts = await RiskAlert.findAll({
       where: { tenantId, isDismissed: false },
@@ -315,7 +315,7 @@ export class RiskEngineService {
       100
     );
     const level =
-      score >= 70 ? 'CRITIQUE' : score >= 50 ? 'ÉLEVÉ' : score >= 25 ? 'MODÉRÉ' : score > 0 ? 'FAIBLE' : 'SAIN';
+      score >= 70 ? 'CRITIQUE' : score >= 50 ? 'Ã‰LEVÃ‰' : score >= 25 ? 'MODÃ‰RÃ‰' : score > 0 ? 'FAIBLE' : 'SAIN';
 
     return {
       score,
@@ -396,3 +396,4 @@ export class RiskEngineService {
     return { revenue, expenses };
   }
 }
+

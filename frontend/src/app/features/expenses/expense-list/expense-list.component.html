@@ -1,0 +1,151 @@
+<div class="page-shell" *ngIf="currentTenant; else noTenant">
+  <section class="hero-card">
+    <div>
+      <p class="eyebrow">Pilotage des coûts</p>
+      <h1>Dépenses et contrôle des anomalies</h1>
+      <p class="lede">
+        Classez vos dépenses, validez les sorties de cash et exposez les comportements inhabituels à l'IA de supervision.
+      </p>
+    </div>
+    <button class="btn-primary" (click)="showForm = true">Nouvelle dépense</button>
+  </section>
+
+  <section class="stats-grid" *ngIf="stats">
+    <article class="stat-card"><span>Dépenses totales</span><strong>{{ formatCurrency(stats.total_amount) }}</strong></article>
+    <article class="stat-card accent"><span>Validées</span><strong>{{ formatCurrency(stats.validated_amount) }}</strong></article>
+    <article class="stat-card"><span>En attente</span><strong>{{ formatCurrency(stats.pending_amount) }}</strong></article>
+    <article class="stat-card warning"><span>TVA cumulée</span><strong>{{ formatCurrency(stats.total_vat) }}</strong></article>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header">
+      <div>
+        <h2>Registre des dépenses</h2>
+        <p>Chaque ligne enrichit la détection d'anomalies et la lecture de rentabilité.</p>
+      </div>
+      <form class="filters" [formGroup]="filters" (ngSubmit)="loadData()">
+        <select formControlName="status">
+          <option value="">Tous statuts</option>
+          <option *ngFor="let status of statuses" [value]="status">{{ status }}</option>
+        </select>
+        <select formControlName="categoryId">
+          <option value="">Toutes catégories</option>
+          <option *ngFor="let category of categories" [value]="category.id">{{ category.name }}</option>
+        </select>
+        <button class="btn-secondary" type="submit">Filtrer</button>
+      </form>
+    </div>
+
+    <div class="content-grid">
+      <div class="table-wrap">
+        <table *ngIf="expenses.length; else noExpenses">
+          <thead>
+            <tr>
+              <th>Description</th>
+              <th>Catégorie</th>
+              <th>Date</th>
+              <th>Total</th>
+              <th>Statut</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let expense of expenses">
+              <td>
+                <strong>{{ expense.description }}</strong>
+                <div class="subline">{{ expense.vendor || 'Fournisseur non renseigné' }}</div>
+              </td>
+              <td>{{ expense.category?.name || 'Sans catégorie' }}</td>
+              <td>{{ expense.date | date:'dd/MM/yyyy' }}</td>
+              <td>{{ formatCurrency(expense.totalAmount) }}</td>
+              <td><span class="status" [class]="expense.status">{{ expense.status }}</span></td>
+              <td>
+                <div class="inline-actions">
+                  <button class="btn-ghost" *ngIf="expense.status === 'pending'" (click)="updateStatus(expense, 'validated')">Valider</button>
+                  <button class="btn-danger" *ngIf="expense.status === 'pending'" (click)="updateStatus(expense, 'rejected')">Rejeter</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <aside class="insight-panel">
+        <h3>Répartition par catégorie</h3>
+        <div class="breakdown-item" *ngFor="let item of categoryBreakdown">
+          <div>
+            <strong>{{ item.name || 'Sans catégorie' }}</strong>
+            <span>{{ item.count }} opération(s)</span>
+          </div>
+          <strong>{{ formatCurrency(item.total) }}</strong>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="modal-backdrop" *ngIf="showForm">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Créer une dépense</h2>
+        <button class="btn-close" (click)="showForm = false">×</button>
+      </div>
+      <form class="form-grid" [formGroup]="expenseForm" (ngSubmit)="createExpense()">
+        <label class="full">
+          <span>Description</span>
+          <input type="text" formControlName="description" />
+        </label>
+        <label>
+          <span>Montant HT</span>
+          <input type="number" formControlName="amount" />
+        </label>
+        <label>
+          <span>TVA</span>
+          <input type="number" formControlName="vatAmount" />
+        </label>
+        <label>
+          <span>Total TTC</span>
+          <input type="number" formControlName="totalAmount" />
+        </label>
+        <label>
+          <span>Date</span>
+          <input type="date" formControlName="date" />
+        </label>
+        <label>
+          <span>Catégorie</span>
+          <select formControlName="categoryId">
+            <option value="">Sélectionner</option>
+            <option *ngFor="let category of categories" [value]="category.id">{{ category.name }}</option>
+          </select>
+        </label>
+        <label>
+          <span>Fournisseur</span>
+          <input type="text" formControlName="vendor" />
+        </label>
+        <label>
+          <span>Référence</span>
+          <input type="text" formControlName="reference" />
+        </label>
+        <label>
+          <span>Moyen de paiement</span>
+          <input type="text" formControlName="paymentMethod" />
+        </label>
+        <label class="full">
+          <span>Notes</span>
+          <textarea rows="3" formControlName="notes"></textarea>
+        </label>
+        <div class="modal-actions full">
+          <button type="button" class="btn-secondary" (click)="showForm = false">Annuler</button>
+          <button type="submit" class="btn-primary">Créer</button>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+
+<ng-template #noTenant>
+  <div class="empty-state">Sélectionnez une entreprise pour gérer les dépenses.</div>
+</ng-template>
+
+<ng-template #noExpenses>
+  <p class="empty">Aucune dépense disponible.</p>
+</ng-template>

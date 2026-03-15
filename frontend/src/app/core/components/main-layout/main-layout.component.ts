@@ -116,6 +116,9 @@ export class MainLayoutComponent implements OnInit {
 
   toggleNotifications(): void {
     this.showNotifications = !this.showNotifications;
+    if (this.showNotifications) {
+      this.router.navigate(['/ai/alerts']);
+    }
   }
 
   switchTenant(tenant: UserTenant, event: Event): void {
@@ -133,5 +136,21 @@ export class MainLayoutComponent implements OnInit {
     this.authService.logout();
     // Rediriger vers login
     this.router.navigate(['/login']);
+  }
+
+  navigateToProfile(event?: Event): void {
+    event?.preventDefault();
+    this.showUserMenu = false;
+    this.router.navigate(['/settings/profile']);
+  }
+
+  navigateToAlerts(event?: Event): void {
+    event?.preventDefault();
+    this.showUserMenu = false;
+    this.router.navigate(['/ai/alerts']);
+  }
+
+  navigateToHelp(): void {
+    this.router.navigate(['/info/help']);
   }
 }

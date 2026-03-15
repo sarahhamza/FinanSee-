@@ -58,6 +58,29 @@ export interface Role {
   permissions: Record<string, boolean>;
 }
 
+export interface TenantInvitation {
+  id: string;
+  email: string;
+  tenantId: string;
+  roleId?: string;
+  roleName?: string;
+  inviterName?: string;
+  status: string;
+  createdAt: Date | string;
+  expiresAt?: Date | string;
+}
+
+export interface CreateInvitationResponse {
+  invitationId: string;
+  email: string;
+  tenantName: string;
+  roleName: string;
+  expiresAt: Date;
+  emailSent: boolean;
+  warning?: string;
+  invitationUrl?: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -149,5 +172,22 @@ export class CompanyService {
     return this.http.delete(`${this.apiUrl}/users/${userId}`, {
       body: { tenantId }
     });
+  }
+
+  // US-006: Create invitation
+  createInvitation(email: string, tenantId: string, roleId: string): Observable<CreateInvitationResponse> {
+    return this.http.post<CreateInvitationResponse>(`${this.apiUrl}/invitations`, {
+      email,
+      tenantId,
+      roleId
+    });
+  }
+
+  getTenantInvitations(tenantId: string): Observable<TenantInvitation[]> {
+    return this.http.get<TenantInvitation[]>(`${this.apiUrl}/invitations/tenant/${tenantId}`);
+  }
+
+  cancelInvitation(invitationId: string): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(`${this.apiUrl}/invitations/${invitationId}`);
   }
 }

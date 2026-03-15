@@ -1,0 +1,143 @@
+﻿<div class="page-shell" *ngIf="currentTenant; else noTenant">
+  <section class="hero-card">
+    <div>
+      <p class="eyebrow">Facturation intelligente</p>
+      <h1>Cycle de facturation et suivi du recouvrement</h1>
+      <p class="lede">
+        Transformez la facturation en outil de pilotage : suivez les encours, les paiements et les signaux de retard.
+      </p>
+    </div>
+    <button class="btn-primary" (click)="showForm = true">Nouvelle facture</button>
+  </section>
+
+  <section class="stats-grid" *ngIf="stats">
+    <article class="stat-card"><span>Total factures</span><strong>{{ stats.total || 0 }}</strong></article>
+    <article class="stat-card accent"><span>CA total</span><strong>{{ formatCurrency(stats.total_amount) }}</strong></article>
+    <article class="stat-card"><span>Encours</span><strong>{{ formatCurrency(stats.receivable_amount) }}</strong></article>
+    <article class="stat-card warning"><span>Retards</span><strong>{{ formatCurrency(stats.overdue_amount) }}</strong></article>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header">
+      <div>
+        <h2>Portefeuille de factures</h2>
+        <p>Les statuts alimentent directement le moteur de risques financiers.</p>
+      </div>
+      <form class="filters" [formGroup]="filters" (ngSubmit)="loadData()">
+        <select formControlName="status">
+          <option value="">Tous statuts</option>
+          <option *ngFor="let status of statuses" [value]="status">{{ status }}</option>
+        </select>
+        <select formControlName="clientId">
+          <option value="">Tous clients</option>
+          <option *ngFor="let client of clients" [value]="client.id">{{ client.name }}</option>
+        </select>
+        <button class="btn-secondary" type="submit">Filtrer</button>
+      </form>
+    </div>
+
+    <p class="error" *ngIf="error">{{ error }}</p>
+
+    <div class="table-wrap" *ngIf="invoices.length; else noInvoices">
+      <table>
+        <thead>
+          <tr>
+            <th>Facture</th>
+            <th>Client</th>
+            <th>Échéance</th>
+            <th>Montant</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let invoice of invoices">
+            <td>
+              <strong>{{ invoice.invoiceNumber }}</strong>
+              <div class="subline">{{ invoice.issueDate | date:'dd/MM/yyyy' }}</div>
+            </td>
+            <td>{{ invoice.client?.name || 'Client' }}</td>
+            <td>{{ invoice.dueDate | date:'dd/MM/yyyy' }}</td>
+            <td>{{ formatCurrency(invoice.total) }}</td>
+            <td><span class="status" [class]="invoice.status">{{ invoice.status }}</span></td>
+            <td>
+              <div class="inline-actions">
+                <button class="btn-ghost" *ngIf="invoice.status === 'draft'" (click)="updateStatus(invoice, 'sent')">Envoyer</button>
+                <button class="btn-ghost" *ngIf="invoice.status === 'sent' || invoice.status === 'pending' || invoice.status === 'overdue'" (click)="updateStatus(invoice, 'paid')">Marquer payée</button>
+                <button class="btn-danger" *ngIf="invoice.status === 'draft'" (click)="deleteInvoice(invoice)">Supprimer</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="modal-backdrop" *ngIf="showForm">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Créer une facture</h2>
+        <button class="btn-close" (click)="showForm = false">×</button>
+      </div>
+      <form class="form-grid" [formGroup]="invoiceForm" (ngSubmit)="createInvoice()">
+        <label>
+          <span>Client</span>
+          <select formControlName="clientId">
+            <option value="">Sélectionner</option>
+            <option *ngFor="let client of clients" [value]="client.id">{{ client.name }}</option>
+          </select>
+        </label>
+        <label>
+          <span>Date facture</span>
+          <input type="date" formControlName="issueDate" />
+        </label>
+        <label>
+          <span>Date échéance</span>
+          <input type="date" formControlName="dueDate" />
+        </label>
+        <label>
+          <span>Méthode de paiement</span>
+          <input type="text" formControlName="paymentMethod" />
+        </label>
+        <label class="full">
+          <span>Ligne de facturation</span>
+          <input type="text" formControlName="description" placeholder="Ex: abonnement FinanSee AI" />
+        </label>
+        <label>
+          <span>Quantité</span>
+          <input type="number" formControlName="quantity" />
+        </label>
+        <label>
+          <span>Prix unitaire</span>
+          <input type="number" formControlName="unitPrice" />
+        </label>
+        <label>
+          <span>TVA %</span>
+          <input type="number" formControlName="vatRate" />
+        </label>
+        <label>
+          <span>Remise</span>
+          <input type="number" formControlName="discount" />
+        </label>
+        <label class="full">
+          <span>Notes</span>
+          <textarea rows="3" formControlName="notes"></textarea>
+        </label>
+        <div class="modal-actions full">
+          <button type="button" class="btn-secondary" (click)="showForm = false">Annuler</button>
+          <button type="submit" class="btn-primary">Créer</button>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+
+<ng-template #noTenant>
+  <div class="empty-state">Sélectionnez une entreprise pour gérer vos factures.</div>
+</ng-template>
+
+<ng-template #noInvoices>
+  <p class="empty">Aucune facture disponible.</p>
+</ng-template>
+
+

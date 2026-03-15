@@ -1,0 +1,95 @@
+﻿<div class="page-shell" *ngIf="currentTenant; else noTenant">
+  <section class="hero-card">
+    <div>
+      <p class="eyebrow">FinanSee AI · cockpit prédictif</p>
+      <h1>Détection proactive des risques financiers</h1>
+      <p class="lede">
+        Consolidez les retards de paiement, tensions de trésorerie, anomalies de dépenses et signaux de rentabilité dans un seul cockpit.
+      </p>
+    </div>
+    <button class="btn-primary analysis-btn" (click)="runAnalysis()" [disabled]="isAnalyzing">
+      {{ isAnalyzing ? 'Analyse en cours…' : 'Lancer une analyse IA' }}
+    </button>
+  </section>
+
+  <p class="error" *ngIf="error">{{ error }}</p>
+
+  <section class="score-band" *ngIf="riskScore">
+    <div>
+      <span>Score de risque</span>
+      <strong>{{ riskScore.score }}/100</strong>
+    </div>
+    <div>
+      <span>Niveau</span>
+      <strong>{{ riskScore.level }}</strong>
+    </div>
+    <div>
+      <span>Alertes actives</span>
+      <strong>{{ riskScore.details.total }}</strong>
+    </div>
+  </section>
+
+  <section class="stats-grid" *ngIf="kpis">
+    <article class="stat-card"><span>CA ce mois</span><strong>{{ formatCurrency(kpis.revenue_this_month) }}</strong></article>
+    <article class="stat-card accent"><span>Dépenses ce mois</span><strong>{{ formatCurrency(kpis.expenses_this_month) }}</strong></article>
+    <article class="stat-card warning"><span>Retards</span><strong>{{ formatCurrency(kpis.overdue_amount) }}</strong></article>
+    <article class="stat-card"><span>Encaissements à venir</span><strong>{{ formatCurrency(kpis.upcoming_receivables) }}</strong></article>
+  </section>
+
+  <section class="content-grid">
+    <article class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Alertes intelligentes</h2>
+          <p>Les alertes sont générées automatiquement à partir des factures, dépenses et indicateurs métier.</p>
+        </div>
+      </div>
+
+      <div class="alerts-list" *ngIf="alerts.length; else noAlerts">
+        <div class="alert-card" *ngFor="let alert of alerts" [class]="'severity-' + alert.severity">
+          <div class="alert-main">
+            <div>
+              <p class="alert-meta">{{ alert.type }} · {{ severityLabel(alert.severity) }}</p>
+              <h3>{{ alert.title }}</h3>
+              <p>{{ alert.message }}</p>
+            </div>
+            <div class="alert-actions">
+              <button class="btn-ghost" *ngIf="!alert.isRead" (click)="markRead(alert)">Marquer lu</button>
+              <button class="btn-danger" (click)="dismiss(alert)">Masquer</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <aside class="panel trend-panel" *ngIf="trend">
+      <h2>Tendance 6 mois</h2>
+      <div class="trend-columns">
+        <div>
+          <h3>Revenus encaissés</h3>
+          <div class="trend-row" *ngFor="let item of trend.revenue">
+            <span>{{ item.month }}</span>
+            <strong>{{ formatCurrency(item.amount) }}</strong>
+          </div>
+        </div>
+        <div>
+          <h3>Dépenses validées</h3>
+          <div class="trend-row" *ngFor="let item of trend.expenses">
+            <span>{{ item.month }}</span>
+            <strong>{{ formatCurrency(item.amount) }}</strong>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </section>
+</div>
+
+<ng-template #noTenant>
+  <div class="empty-state">Sélectionnez une entreprise pour activer le cockpit de risques.</div>
+</ng-template>
+
+<ng-template #noAlerts>
+  <p class="empty">Aucune alerte active. La situation est saine pour le moment.</p>
+</ng-template>
+
+

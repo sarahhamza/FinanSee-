@@ -1,53 +1,67 @@
-# FinanSee - Plateforme SaaS de Gestion d'Entreprise avec Intelligence Artificielle
+﻿# FinanSee AI / FinanSee - Plateforme SaaS de Gestion d'Entreprise PrÃ©dictive
 
-## 🚀 Vue d'ensemble
+## ðŸš€ Vue d'ensemble
 
-**FinanSee** est une plateforme SaaS de gestion d'entreprise qui combine les fonctionnalités classiques (facturation, dépenses, clients) avec une couche d'intelligence artificielle embarquée pour la détection proactive des risques financiers.
+**FinanSee AI** s'appuie sur la base applicative FinanSee pour proposer une plateforme SaaS de gestion d'entreprise combinant opÃ©rations quotidiennes et dÃ©tection proactive des risques financiers.
 
-### Valeur ajoutée unique
-- ✅ Détection automatique des anomalies sur factures et dépenses
-- ✅ Prédiction des risques financiers (trésorerie, retards paiement)
-- ✅ Dashboard de risques consolidé avec alertes intelligentes
-- ✅ Approche proactive vs réactive
+### Valeur ajoutÃ©e unique
+- âœ… DÃ©tection automatique des anomalies sur factures et dÃ©penses
+- âœ… PrÃ©diction des risques financiers (trÃ©sorerie, retards paiement)
+- âœ… Dashboard de risques consolidÃ© avec alertes intelligentes
+- âœ… Approche proactive vs rÃ©active
 
-## 📋 Sprint 1 - Fondations (Actuel)
+### Modules dÃ©sormais disponibles
+- âœ… Gestion clients avec suivi du portefeuille et des encaissements
+- âœ… Facturation tenant-aware avec suivi des statuts et du recouvrement
+- âœ… Gestion des dÃ©penses et catÃ©gorisation pour analyses de coÃ»ts
+- âœ… Cockpit de risques IA avec score global, KPI et alertes actionnables
 
-**Focus** : Authentification, multi-tenant, gestion utilisateurs
+## ðŸ“‹ Avancement produit
 
-### User Stories Sprint 1
+**Socle existant** : authentification, multi-tenant, gestion utilisateurs
+
+**Nouveaux blocs FinanSee AI livrÃ©s** : clients, factures, dÃ©penses, moteur de risques et cockpit prÃ©dictif
+
+### User Stories fondations
 - US-001 : Inscription utilisateur
-- US-002 : Connexion sécurisée
-- US-003 : Réinitialisation mot de passe
-- US-004 : Création tenant (entreprise)
+- US-002 : Connexion sÃ©curisÃ©e
+- US-003 : RÃ©initialisation mot de passe
+- US-004 : CrÃ©ation tenant (entreprise)
 - US-005 : Configuration entreprise
 - US-006 : Invitation membres
-- US-007 : Attribution des rôles (RBAC)
+- US-007 : Attribution des rÃ´les (RBAC)
 - US-008 : Acceptation invitation
-- US-009 : Historisation automatique (préparation IA)
+- US-009 : Historisation automatique (prÃ©paration IA)
 
-## 🏗️ Architecture
+### Extension FinanSee AI
+- Gestion des clients et de leurs conditions de paiement
+- CrÃ©ation et suivi des factures avec Ã©tats mÃ©tier
+- Enregistrement et validation des dÃ©penses
+- DÃ©tection proactive des retards, tensions de trÃ©sorerie, anomalies de dÃ©penses et faibles marges
+
+## ðŸ—ï¸ Architecture
 
 ### Stack technique
 - **Frontend** : Angular 17+ (TypeScript)
 - **Backend** : Express.js (Node.js + TypeScript)
-- **Base de données** : PostgreSQL
+- **Base de donnÃ©es** : PostgreSQL
 - **IA** : Python (scikit-learn, pandas) - Sprint 5+
 
 ### Structure monorepo
 ```
 finansee/
-├── backend/          # API Express.js + PostgreSQL
-├── frontend/         # Application Angular
-├── docs/             # Documentation Sprint 1
-└── README.md
+â”œâ”€â”€ backend/          # API Express.js + PostgreSQL
+â”œâ”€â”€ frontend/         # Application Angular
+â”œâ”€â”€ docs/             # Documentation Sprint 1
+â””â”€â”€ README.md
 ```
 
-## 🛠️ Installation et démarrage
+## ðŸ› ï¸ Installation et dÃ©marrage
 
-### Prérequis
+### PrÃ©requis
 - Node.js 18+
 - PostgreSQL 14+
-- pnpm (recommandé) ou npm
+- pnpm (recommandÃ©) ou npm
 
 ### Backend
 
@@ -58,7 +72,7 @@ npm install
 npm run dev
 ```
 
-Le backend démarre sur `http://localhost:3000`
+Le backend dÃ©marre sur `http://localhost:3000`
 
 ### Frontend
 
@@ -70,7 +84,7 @@ npm start
 
 Le frontend démarre sur `http://localhost:4200`
 
-### Base de données
+### Base de donnÃ©es
 
 ```powershell
 # Créer la base de données PostgreSQL
@@ -80,26 +94,26 @@ CREATE DATABASE finansee_dev;
 # Les migrations seront appliquées au démarrage du backend
 ```
 
-## 📊 Rôles et permissions (RBAC)
+## Roles et permissions (RBAC)
 
-| Rôle | Description | Permissions |
+| RÃ´le | Description | Permissions |
 |------|-------------|-------------|
 | **Platform Admin** | Administrateur technique | Gestion globale des tenants |
-| **Business Owner** | Dirigeant | Vision stratégique, dashboard risques |
-| **Business Admin** | Gestionnaire | Gestion utilisateurs, rôles |
-| **Accountant** | Comptable | Facturation, dépenses, reporting |
-| **Team Member** | Collaborateur | Saisie dépenses, consultation limitée |
+| **Business Owner** | Dirigeant | Vision stratÃ©gique, dashboard risques |
+| **Business Admin** | Gestionnaire | Gestion utilisateurs, rÃ´les |
+| **Accountant** | Comptable | Facturation, dÃ©penses, reporting |
+| **Team Member** | Collaborateur | Saisie dÃ©penses, consultation limitÃ©e |
 
-## 📖 Documentation complète
+## ðŸ“– Documentation complÃ¨te
 
 Voir le dossier [docs/](docs/) pour :
-- Spécifications détaillées Sprint 1
-- Backlog produit priorisé
+- SpÃ©cifications dÃ©taillÃ©es Sprint 1
+- Backlog produit priorisÃ©
 - Diagrammes UML (cas d'utilisation)
-- Schéma base de données
+- SchÃ©ma base de donnÃ©es
 - API documentation
 
-## 🔐 Sécurité
+## ðŸ” SÃ©curitÃ©
 
 - Chiffrement des mots de passe (bcrypt)
 - JWT pour l'authentification
@@ -107,7 +121,7 @@ Voir le dossier [docs/](docs/) pour :
 - Isolation stricte multi-tenant
 - RBAC (Role-Based Access Control)
 
-## 🧪 Tests
+## ðŸ§ª Tests
 
 ```powershell
 # Backend
@@ -119,28 +133,29 @@ cd frontend
 npm test
 ```
 
-## 📅 Roadmap Sprints
+## ðŸ“… Roadmap Sprints
 
-| Sprint | Focus | Durée |
+| Sprint | Focus | DurÃ©e |
 |--------|-------|-------|
-| **Sprint 1** | Fondations (auth, multi-tenant) | 2 sem ✅ |
+| **Sprint 1** | Fondations (auth, multi-tenant) | 2 sem âœ… |
 | Sprint 2 | Clients & Facturation + IA Anomalies | 2 sem |
-| Sprint 3 | Facturation avancée + IA | 2 sem |
-| Sprint 4 | Dépenses & Reporting + IA | 2 sem |
+| Sprint 3 | Facturation avancÃ©e + IA | 2 sem |
+| Sprint 4 | DÃ©penses & Reporting + IA | 2 sem |
 | Sprint 5 | IA Risques financiers | 2 sem |
 | Sprint 6 | Dashboard IA & Finalisation | 2 sem |
 
-## 👥 Équipe SCRUM
+## ðŸ‘¥ Ã‰quipe SCRUM
 
-- **Scrum Master** : Développeur 1
+- **Scrum Master** : DÃ©veloppeur 1
 - **Product Owner** : Chef de projet
-- **Développeur Fullstack** : Développeur 2
-- **Développeur IA/Backend** : Développeur 3
+- **DÃ©veloppeur Fullstack** : DÃ©veloppeur 2
+- **DÃ©veloppeur IA/Backend** : DÃ©veloppeur 3
 
-## 📄 Licence
+## ðŸ“„ Licence
 
-Propriétaire - Tous droits réservés
+PropriÃ©taire - Tous droits rÃ©servÃ©s
 
 ---
 
-**FinanSee** - La première plateforme de gestion prédictive pour TPE/PME
+**FinanSee AI** - Une plateforme de gestion prÃ©dictive pour TPE/PME
+

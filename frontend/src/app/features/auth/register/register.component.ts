@@ -44,6 +44,10 @@ export class RegisterComponent {
     this.router.navigate(['/login']);
   }
 
+  goToInfo(topic: string) {
+    this.router.navigate(['/info', topic]);
+  }
+
   onSubmit() {
     if (this.registerForm.invalid) {
       this.registerForm.markAllAsTouched();

@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+﻿import { Injectable } from '@angular/core';
 
 export interface MenuItem {
   label: string;
@@ -22,13 +22,13 @@ export interface MenuPermissions {
   canViewReceivedRequests: boolean;
   canCreateCompany: boolean;
   
-  // Gestion financière
+  // Gestion financiere
   canManageInvoices: boolean;
   canManageQuotes: boolean;
   canManageExpenses: boolean;
   canViewPersonalExpenses: boolean;
   
-  // Gestion d'équipe et clients
+  // Gestion d'equipe et clients
   canManageUsers: boolean;
   canInviteUsers: boolean;
   canManageRoles: boolean;
@@ -45,7 +45,7 @@ export interface MenuPermissions {
   canViewAIAlerts: boolean;
   canUseAIFeatures: boolean;
   
-  // Tâches
+  // Taches
   canViewTasks: boolean;
   canManageTasks: boolean;
   
@@ -585,3 +585,4 @@ export class RolePermissionsService {
     return routePermissionMap[route] || false;
   }
 }
+

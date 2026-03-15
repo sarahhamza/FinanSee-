@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+﻿import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TenantService } from '../../../core/services/tenant.service';
 import { RolePermissionsService, MenuPermissions } from '../../../core/services/role-permissions.service';
@@ -152,7 +152,7 @@ import { UserTenant } from '../../../core/models/tenant.models';
       padding: 0.75rem;
       background: #f0fdf4;
       border-radius: 8px;
-      color: #10b981;
+      color: #547d4a;
     }
 
     .permission-item .material-symbols-outlined {
@@ -215,3 +215,5 @@ export class RoleInfoComponent implements OnInit {
     this.permissions = this.rolePermissionsService.getPermissions(roleName, hasTenant);
   }
 }
+
+

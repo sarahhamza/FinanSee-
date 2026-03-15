@@ -1,16 +1,21 @@
-.home-container {
+﻿.home-container {
   min-height: 100vh;
-  background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%);
+  background:
+    radial-gradient(circle at top right, rgba(122, 169, 116, 0.14), transparent 24%),
+    radial-gradient(circle at left bottom, rgba(139, 93, 51, 0.1), transparent 30%),
+    linear-gradient(135deg, #f6f1e9 0%, #ebe6de 100%);
   padding: 2rem;
 }
 
 /* Hero Section */
 .hero-section {
-  background: linear-gradient(135deg, #0080ff 0%, #00d4ff 100%);
+  background:
+    radial-gradient(circle at top right, rgba(255, 255, 255, 0.08), transparent 30%),
+    linear-gradient(135deg, #2b2621 0%, #4b3a2d 56%, #547d4a 100%);
   border-radius: 24px;
   padding: 4rem 2rem;
   margin-bottom: 3rem;
-  box-shadow: 0 20px 60px rgba(0, 128, 255, 0.3);
+  box-shadow: 0 22px 60px rgba(39, 31, 24, 0.22);
   position: relative;
   overflow: hidden;
 }
@@ -82,12 +87,12 @@
   display: flex;
   align-items: center;
   gap: 1.5rem;
-  border-left: 4px solid #0080ff;
+  border-left: 4px solid #547d4a;
 }
 
 .info-icon {
   font-size: 48px;
-  color: #0080ff;
+  color: #547d4a;
   flex-shrink: 0;
 }
 
@@ -136,11 +141,11 @@
 }
 
 .create-card:hover {
-  border-color: #0080ff;
+  border-color: #8b5d33;
 }
 
 .join-card:hover {
-  border-color: #00d4ff;
+  border-color: #547d4a;
 }
 
 .action-card-header {
@@ -149,7 +154,7 @@
 
 .action-icon {
   font-size: 64px;
-  background: linear-gradient(135deg, #0080ff 0%, #00d4ff 100%);
+  background: linear-gradient(135deg, #8b5d33 0%, #547d4a 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -186,7 +191,7 @@
 
 .features-list .material-symbols-outlined {
   font-size: 20px;
-  color: #0080ff;
+  color: #547d4a;
 }
 
 .action-button {
@@ -205,23 +210,23 @@
 }
 
 .primary-button {
-  background: linear-gradient(135deg, #0080ff 0%, #00d4ff 100%);
+  background: linear-gradient(135deg, #8b5d33 0%, #a87542 100%);
   color: white;
 }
 
 .primary-button:hover {
   transform: scale(1.02);
-  box-shadow: 0 8px 30px rgba(0, 128, 255, 0.4);
+  box-shadow: 0 8px 30px rgba(139, 93, 51, 0.28);
 }
 
 .secondary-button {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #547d4a 0%, #7aa974 100%);
   color: white;
 }
 
 .secondary-button:hover {
   transform: scale(1.02);
-  box-shadow: 0 8px 30px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 8px 30px rgba(84, 125, 74, 0.28);
 }
 
 /* Has Tenants Section */
@@ -266,7 +271,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1.5rem;
-  background: linear-gradient(135deg, #0080ff 0%, #00d4ff 100%);
+  background: linear-gradient(135deg, #547d4a 0%, #7aa974 100%);
   color: white;
   border: none;
   border-radius: 12px;
@@ -277,7 +282,7 @@
 
 .view-all-button:hover {
   transform: translateX(5px);
-  box-shadow: 0 5px 20px rgba(0, 128, 255, 0.3);
+  box-shadow: 0 5px 20px rgba(84, 125, 74, 0.28);
 }
 
 .tenants-grid {
@@ -290,7 +295,7 @@
   background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
   border-radius: 16px;
   padding: 2rem;
-  border: 2px solid #e8ecf1;
+  border: 2px solid #e6ddd1;
   transition: all 0.3s ease;
   cursor: pointer;
 }
@@ -298,7 +303,7 @@
 .tenant-card:hover {
   transform: translateY(-5px);
   box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1);
-  border-color: #0080ff;
+  border-color: #8b5d33;
 }
 
 .tenant-card-header {
@@ -312,7 +317,7 @@
   width: 60px;
   height: 60px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #0080ff 0%, #00d4ff 100%);
+  background: linear-gradient(135deg, #8b5d33 0%, #547d4a 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -328,7 +333,7 @@
   align-items: center;
   gap: 0.35rem;
   background: rgba(0, 128, 255, 0.1);
-  color: #0080ff;
+  color: #547d4a;
   padding: 0.4rem 0.9rem;
   border-radius: 20px;
   font-size: 0.8rem;
@@ -362,7 +367,7 @@
 
 .meta-item .material-symbols-outlined {
   font-size: 18px;
-  color: #0080ff;
+  color: #547d4a;
 }
 
 .tenant-access-button {
@@ -371,7 +376,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 1rem 1.5rem;
-  background: linear-gradient(135deg, #0080ff 0%, #00d4ff 100%);
+  background: linear-gradient(135deg, #547d4a 0%, #8b5d33 100%);
   color: white;
   border: none;
   border-radius: 12px;
@@ -398,7 +403,7 @@
 
 .quick-action-card {
   background: white;
-  border: 2px solid #e8ecf1;
+  border: 2px solid #e6ddd1;
   border-radius: 16px;
   padding: 2rem;
   display: flex;
@@ -413,12 +418,12 @@
 .quick-action-card:hover {
   transform: translateY(-5px);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-  border-color: #0080ff;
+  border-color: #547d4a;
 }
 
 .quick-action-card .material-symbols-outlined {
   font-size: 48px;
-  color: #0080ff;
+  color: #547d4a;
 }
 
 .quick-action-card h4 {
@@ -485,3 +490,4 @@
     gap: 1rem;
   }
 }
+

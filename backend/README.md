@@ -1,8 +1,8 @@
-# Swiver IA - Backend API
+﻿# FinanSee AI - Backend API
 
-## 🚀 Démarrage rapide
+## ðŸš€ DÃ©marrage rapide
 
-### Prérequis
+### PrÃ©requis
 - Node.js 18+
 - PostgreSQL 14+
 - npm ou pnpm
@@ -38,53 +38,53 @@ CREATE DATABASE finansee_db;
 
 ### Configuration de la base de données
 
-**Option 1 - Mode développement (rapide)** :
+**Option 1 - Mode dÃ©veloppement (rapide)** :
 ```powershell
 npm run dev
 ```
-Les tables sont créées automatiquement via `sequelize.sync()`.
+Les tables sont crÃ©Ã©es automatiquement via `sequelize.sync()`.
 
 **Option 2 - Mode production (migrations)** :
 ```powershell
-# Exécuter les migrations
+# ExÃ©cuter les migrations
 npm run migrate:up
 
 # Lancer le serveur
 npm start
 ```
 
-📖 **Pour plus de détails sur les migrations, consultez [MIGRATIONS_GUIDE.md](../docs/MIGRATIONS_GUIDE.md)**
+ðŸ“– **Pour plus de dÃ©tails sur les migrations, consultez [MIGRATIONS_GUIDE.md](../docs/MIGRATIONS_GUIDE.md)**
 
-### Lancer en développement
+### Lancer en dÃ©veloppement
 
 ```powershell
 npm run dev
 ```
 
-Le serveur démarre sur `http://localhost:3000`
+Le serveur dÃ©marre sur `http://localhost:3000`
 
-## 📁 Structure du projet
+## ðŸ“ Structure du projet
 
 ```
 backend/
-├── src/
-│   ├── config/           # Configuration (database, etc.)
-│   ├── models/           # Modèles Sequelize (User, Tenant, Role, etc.)
-│   ├── routes/           # Routes Express (auth, tenants, users, invitations)
-│   ├── middlewares/      # Middlewares (auth, errorHandler, etc.)
-│   ├── controllers/      # Contrôleurs (à implémenter Sprint 1)
-│   ├── services/         # Services métier (à implémenter Sprint 1)
-│   ├── utils/            # Utilitaires (logger, validators, etc.)
-│   └── index.ts          # Point d'entrée
-├── logs/                 # Logs (auto-créés)
-├── uploads/              # Fichiers uploadés (logos)
-├── .env                  # Variables d'environnement (non versionné)
-├── .env.example          # Template des variables
-├── package.json
-└── tsconfig.json
+â”œâ”€â”€ src/
+â”‚   â”œâ”€â”€ config/           # Configuration (database, etc.)
+â”‚   â”œâ”€â”€ models/           # ModÃ¨les Sequelize (User, Tenant, Role, etc.)
+â”‚   â”œâ”€â”€ routes/           # Routes Express (auth, tenants, users, invitations)
+â”‚   â”œâ”€â”€ middlewares/      # Middlewares (auth, errorHandler, etc.)
+â”‚   â”œâ”€â”€ controllers/      # ContrÃ´leurs (Ã  implÃ©menter Sprint 1)
+â”‚   â”œâ”€â”€ services/         # Services mÃ©tier (Ã  implÃ©menter Sprint 1)
+â”‚   â”œâ”€â”€ utils/            # Utilitaires (logger, validators, etc.)
+â”‚   â””â”€â”€ index.ts          # Point d'entrÃ©e
+â”œâ”€â”€ logs/                 # Logs (auto-crÃ©Ã©s)
+â”œâ”€â”€ uploads/              # Fichiers uploadÃ©s (logos)
+â”œâ”€â”€ .env                  # Variables d'environnement (non versionnÃ©)
+â”œâ”€â”€ .env.example          # Template des variables
+â”œâ”€â”€ package.json
+â””â”€â”€ tsconfig.json
 ```
 
-## 🗄️ Modèles de données
+## ðŸ—„ï¸ ModÃ¨les de donnÃ©es
 
 ### User
 - id (UUID)
@@ -113,7 +113,7 @@ backend/
 - userId, tenantId, roleId
 - Unique constraint : (userId, tenantId)
 
-## 🌐 Routes API
+## ðŸŒ Routes API
 
 ### Auth (`/api/auth`)
 - `POST /register` - US-001 : Inscription
@@ -143,60 +143,60 @@ backend/
 ### Clients (`/api/clients`)
 - `GET /stats` - KPI portefeuille client
 - `GET /` - Liste et recherche clients
-- `GET /:id` - Détail client
-- `POST /` - Création client
-- `PUT /:id` - Mise à jour client
-- `DELETE /:id` - Suppression client (si aucune facture liée)
+- `GET /:id` - DÃ©tail client
+- `POST /` - CrÃ©ation client
+- `PUT /:id` - Mise Ã  jour client
+- `DELETE /:id` - Suppression client (si aucune facture liÃ©e)
 
 ### Factures (`/api/invoices`)
 - `GET /stats` - KPI facturation et recouvrement
 - `GET /` - Liste des factures
-- `GET /:id` - Détail facture + lignes
-- `POST /` - Création facture
-- `PATCH /:id/status` - Changement de statut métier
+- `GET /:id` - DÃ©tail facture + lignes
+- `POST /` - CrÃ©ation facture
+- `PATCH /:id/status` - Changement de statut mÃ©tier
 - `DELETE /:id` - Suppression d'une facture brouillon
 
-### Dépenses (`/api/expenses`)
-- `GET /stats` - KPI dépenses
-- `GET /by-category` - Répartition par catégorie
-- `GET /categories` - Catégories de dépenses
-- `POST /categories` - Création catégorie personnalisée
-- `GET /` - Liste des dépenses
-- `GET /:id` - Détail dépense
-- `POST /` - Création dépense
-- `PUT /:id` - Mise à jour dépense
+### DÃ©penses (`/api/expenses`)
+- `GET /stats` - KPI dÃ©penses
+- `GET /by-category` - RÃ©partition par catÃ©gorie
+- `GET /categories` - CatÃ©gories de dÃ©penses
+- `POST /categories` - CrÃ©ation catÃ©gorie personnalisÃ©e
+- `GET /` - Liste des dÃ©penses
+- `GET /:id` - DÃ©tail dÃ©pense
+- `POST /` - CrÃ©ation dÃ©pense
+- `PUT /:id` - Mise Ã  jour dÃ©pense
 - `PATCH /:id/status` - Validation / rejet
-- `DELETE /:id` - Suppression dépense
+- `DELETE /:id` - Suppression dÃ©pense
 
 ### Risques IA (`/api/risk`)
 - `POST /analyze` - Lancer l'analyse de risques
-- `GET /score` - Score de risque consolidé
+- `GET /score` - Score de risque consolidÃ©
 - `GET /alerts` - Alertes actives
 - `PATCH /alerts/:id/read` - Marquer une alerte comme lue
 - `PATCH /alerts/:id/dismiss` - Masquer une alerte
-- `GET /kpis` - KPI financiers consolidés
-- `GET /trend` - Tendance revenus / dépenses sur 6 mois
+- `GET /kpis` - KPI financiers consolidÃ©s
+- `GET /trend` - Tendance revenus / dÃ©penses sur 6 mois
 
-## 🔐 Sécurité
+## ðŸ” SÃ©curitÃ©
 
 - **Authentification** : JWT (access token 24h, refresh token 30j)
 - **Hachage** : bcrypt (salt rounds: 10)
-- **Validation** : Joi pour validation des entrées
-- **CORS** : Configuré pour frontend Angular
-- **Helmet** : Sécurisation headers HTTP
-- **Rate limiting** : 100 requêtes / 15min
+- **Validation** : Joi pour validation des entrÃ©es
+- **CORS** : ConfigurÃ© pour frontend Angular
+- **Helmet** : SÃ©curisation headers HTTP
+- **Rate limiting** : 100 requÃªtes / 15min
 
-## 🧪 Tests
+## ðŸ§ª Tests
 
 ```powershell
 npm test              # Lancer les tests
 npm run test:watch    # Mode watch
 ```
 
-## 📝 Scripts disponibles
+## ðŸ“ Scripts disponibles
 
 ```powershell
-npm run dev           # Développement (nodemon + hot reload)
+npm run dev           # DÃ©veloppement (nodemon + hot reload)
 npm run build         # Compilation TypeScript
 npm start             # Production
 npm run lint          # ESLint
@@ -204,27 +204,27 @@ npm run lint:fix      # Correction auto ESLint
 npm test              # Tests Jest
 ```
 
-## 🐛 Logs
+## ðŸ› Logs
 
-Les logs sont automatiquement créés dans le dossier `logs/` :
+Les logs sont automatiquement crÃ©Ã©s dans le dossier `logs/` :
 - `error.log` : Erreurs uniquement
 - `combined.log` : Tous les logs
 
-En développement, les logs sont aussi affichés dans la console (colorés).
+En dÃ©veloppement, les logs sont aussi affichÃ©s dans la console (colorÃ©s).
 
-## 🚀 Déploiement (future)
+## ðŸš€ DÃ©ploiement (future)
 
 - Docker + Docker Compose
 - CI/CD GitHub Actions
-- Hébergement : Heroku / Railway / AWS
-- Base de données : PostgreSQL managé (AWS RDS / Supabase)
+- HÃ©bergement : Heroku / Railway / AWS
+- Base de donnÃ©es : PostgreSQL managÃ© (AWS RDS / Supabase)
 
-## 📚 Technologies
+## ðŸ“š Technologies
 
 - **Framework** : Express.js 4.x
 - **Language** : TypeScript 5.x
 - **ORM** : Sequelize 6.x
-- **Base de données** : PostgreSQL 14+
+- **Base de donnÃ©es** : PostgreSQL 14+
 - **Authentification** : JWT (jsonwebtoken)
 - **Validation** : Joi
 - **Logs** : Winston
@@ -233,4 +233,5 @@ En développement, les logs sont aussi affichés dans la console (colorés).
 
 ---
 
-**Sprint 1** : Routes et modèles créés, endpoints à implémenter dans les contrôleurs.
+**Sprint 1** : Routes et modÃ¨les crÃ©Ã©s, endpoints Ã  implÃ©menter dans les contrÃ´leurs.
+

@@ -1,0 +1,154 @@
+﻿<div class="page-shell" *ngIf="currentTenant; else noTenant">
+  <section class="hero-card">
+    <div>
+      <p class="eyebrow">FinanSee AI · Gestion clients</p>
+      <h1>Clients et portefeuille commercial</h1>
+      <p class="lede">
+        Centralisez vos clients, surveillez les encaissements et identifiez les comptes qui fragilisent votre trésorerie.
+      </p>
+    </div>
+    <button class="btn-primary" (click)="openCreateForm()">Nouveau client</button>
+  </section>
+
+  <section class="stats-grid" *ngIf="stats">
+    <article class="stat-card">
+      <span>Total clients</span>
+      <strong>{{ stats.total || 0 }}</strong>
+    </article>
+    <article class="stat-card accent">
+      <span>Clients actifs</span>
+      <strong>{{ stats.active || 0 }}</strong>
+    </article>
+    <article class="stat-card">
+      <span>Total facturé</span>
+      <strong>{{ formatCurrency(stats.totalRevenue) }}</strong>
+    </article>
+    <article class="stat-card warning">
+      <span>Total encaissé</span>
+      <strong>{{ formatCurrency(stats.totalCollected) }}</strong>
+    </article>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header">
+      <div>
+        <h2>Base clients</h2>
+        <p>Suivi de la relation client, des conditions de paiement et du risque commercial.</p>
+      </div>
+      <form class="filters" [formGroup]="filterForm" (ngSubmit)="loadData()">
+        <input type="text" formControlName="search" placeholder="Rechercher un client" />
+        <select formControlName="isActive">
+          <option value="all">Tous</option>
+          <option value="true">Actifs</option>
+          <option value="false">Archivés</option>
+        </select>
+        <button class="btn-secondary" type="submit">Filtrer</button>
+      </form>
+    </div>
+
+    <p class="error" *ngIf="error">{{ error }}</p>
+    <p class="empty" *ngIf="!isLoading && !clients.length">Aucun client enregistré.</p>
+
+    <div class="client-grid" *ngIf="clients.length">
+      <article class="client-card" *ngFor="let client of clients">
+        <div class="client-top">
+          <div>
+            <h3>{{ client.name }}</h3>
+            <p>{{ client.contactName || 'Contact non renseigné' }}</p>
+          </div>
+          <span class="status" [class.inactive]="!client.isActive">{{ client.isActive ? 'Actif' : 'Archivé' }}</span>
+        </div>
+
+        <dl>
+          <div>
+            <dt>Email</dt>
+            <dd>{{ client.email || 'Non renseigné' }}</dd>
+          </div>
+          <div>
+            <dt>Téléphone</dt>
+            <dd>{{ client.phone || 'Non renseigné' }}</dd>
+          </div>
+          <div>
+            <dt>Total facturé</dt>
+            <dd>{{ formatCurrency(client.totalInvoiced) }}</dd>
+          </div>
+          <div>
+            <dt>Total payé</dt>
+            <dd>{{ formatCurrency(client.totalPaid) }}</dd>
+          </div>
+        </dl>
+
+        <div class="card-actions">
+          <button class="btn-ghost" (click)="editClient(client)">Modifier</button>
+          <button class="btn-danger" (click)="deleteClient(client)">Supprimer</button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="modal-backdrop" *ngIf="showForm">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>{{ editingClient ? 'Modifier le client' : 'Créer un client' }}</h2>
+        <button class="btn-close" (click)="closeForm()">×</button>
+      </div>
+
+      <form class="form-grid" [formGroup]="clientForm" (ngSubmit)="saveClient()">
+        <label>
+          <span>Nom</span>
+          <input type="text" formControlName="name" />
+        </label>
+        <label>
+          <span>Contact</span>
+          <input type="text" formControlName="contactName" />
+        </label>
+        <label>
+          <span>Email</span>
+          <input type="email" formControlName="email" />
+        </label>
+        <label>
+          <span>Téléphone</span>
+          <input type="text" formControlName="phone" />
+        </label>
+        <label class="full">
+          <span>Adresse</span>
+          <textarea rows="3" formControlName="address"></textarea>
+        </label>
+        <label>
+          <span>SIRET</span>
+          <input type="text" formControlName="siret" />
+        </label>
+        <label>
+          <span>TVA intracom.</span>
+          <input type="text" formControlName="vatNumber" />
+        </label>
+        <label>
+          <span>Délai paiement (jours)</span>
+          <input type="number" formControlName="paymentTermsDays" />
+        </label>
+        <label>
+          <span>Limite de crédit</span>
+          <input type="number" formControlName="creditLimit" />
+        </label>
+        <label class="full">
+          <span>Notes</span>
+          <textarea rows="3" formControlName="notes"></textarea>
+        </label>
+        <label class="checkbox full">
+          <input type="checkbox" formControlName="isActive" />
+          <span>Client actif</span>
+        </label>
+        <div class="modal-actions full">
+          <button type="button" class="btn-secondary" (click)="closeForm()">Annuler</button>
+          <button type="submit" class="btn-primary">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+
+<ng-template #noTenant>
+  <div class="empty-state">Sélectionnez une entreprise pour accéder à vos clients.</div>
+</ng-template>
+
+

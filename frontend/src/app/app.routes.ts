@@ -35,6 +35,10 @@ export const routes: Routes = [
     loadComponent: () => import('./core/components/access-denied/access-denied.component').then(m => m.AccessDeniedComponent)
   },
   {
+    path: 'info/:topic',
+    loadComponent: () => import('./features/info/info-page.component').then(m => m.InfoPageComponent)
+  },
+  {
     path: '',
     component: MainLayoutComponent,
     children: [
@@ -52,6 +56,71 @@ export const routes: Routes = [
         }
       },
       {
+        path: 'clients',
+        loadComponent: () => import('./features/clients/clients-list/clients-list.component').then(m => m.ClientsListComponent),
+        canActivate: [authGuard]
+      },
+      {
+        path: 'clients/view',
+        loadComponent: () => import('./features/clients/clients-list/clients-list.component').then(m => m.ClientsListComponent),
+        canActivate: [authGuard]
+      },
+      {
+        path: 'invoices',
+        loadComponent: () => import('./features/invoices/invoice-list/invoice-list.component').then(m => m.InvoiceListComponent),
+        canActivate: [authGuard]
+      },
+      {
+        path: 'quotes',
+        loadComponent: () => import('./features/invoices/invoice-list/invoice-list.component').then(m => m.InvoiceListComponent),
+        canActivate: [authGuard]
+      },
+      {
+        path: 'expenses',
+        loadComponent: () => import('./features/expenses/expense-list/expense-list.component').then(m => m.ExpenseListComponent),
+        canActivate: [authGuard]
+      },
+      {
+        path: 'my-expenses',
+        loadComponent: () => import('./features/expenses/expense-list/expense-list.component').then(m => m.ExpenseListComponent),
+        canActivate: [authGuard]
+      },
+      {
+        path: 'reports',
+        loadComponent: () => import('./features/ai/risk-alerts/risk-alerts.component').then(m => m.RiskAlertsComponent),
+        canActivate: [authGuard]
+      },
+      {
+        path: 'tasks',
+        redirectTo: '/info/tasks',
+        pathMatch: 'full'
+      },
+      {
+        path: 'ai/alerts',
+        loadComponent: () => import('./features/ai/risk-alerts/risk-alerts.component').then(m => m.RiskAlertsComponent),
+        canActivate: [authGuard]
+      },
+      {
+        path: 'ai/assistant',
+        redirectTo: '/info/assistant-ia',
+        pathMatch: 'full'
+      },
+      {
+        path: 'team',
+        loadComponent: () => import('./features/settings/user-management/user-management.component').then(m => m.UserManagementComponent),
+        canActivate: [authGuard]
+      },
+      {
+        path: 'team/invite',
+        loadComponent: () => import('./features/settings/user-management/user-management.component').then(m => m.UserManagementComponent),
+        canActivate: [authGuard]
+      },
+      {
+        path: 'roles',
+        loadComponent: () => import('./features/dashboard/role-info/role-info.component').then(m => m.RoleInfoComponent),
+        canActivate: [authGuard]
+      },
+      {
         path: 'dashboard/role-info',
         loadComponent: () => import('./features/dashboard/role-info/role-info.component').then(m => m.RoleInfoComponent),
         canActivate: [authGuard]
@@ -61,7 +130,7 @@ export const routes: Routes = [
         loadComponent: () => import('./features/tenant/create-tenant/create-tenant.component').then(m => m.CreateTenantComponent),
         canActivate: [authGuard, rolePermissionGuard],
         data: {
-          requiredPermission: 'canCreateTenant'
+          requiredPermission: 'canCreateCompany'
         }
       },
       {
@@ -69,7 +138,7 @@ export const routes: Routes = [
         loadComponent: () => import('./features/tenant/join-tenant/join-tenant.component').then(m => m.JoinTenantComponent),
         canActivate: [authGuard, rolePermissionGuard],
         data: {
-          requiredPermission: 'canJoinTenant'
+          requiredPermission: 'canJoinCompany'
         }
       },
       {
@@ -85,7 +154,7 @@ export const routes: Routes = [
         loadComponent: () => import('./features/tenant/pending-requests/pending-requests.component').then(m => m.PendingRequestsComponent),
         canActivate: [authGuard, rolePermissionGuard],
         data: {
-          requiredPermission: 'canManageJoinRequests'
+          requiredPermission: 'canViewReceivedRequests'
         }
       },
       {

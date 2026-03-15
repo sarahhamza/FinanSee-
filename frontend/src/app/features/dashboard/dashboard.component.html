@@ -24,11 +24,11 @@
         <p>{{ currentTenant.tenantName }} • {{ currentTenant.roleName }}</p>
       </div>
       <div class="actions">
-        <button class="btn-primary">
+        <button class="btn-primary" (click)="navigateToInvoices()">
           <span class="material-symbols-outlined">add</span>
           Nouvelle facture
         </button>
-        <button class="btn-secondary">
+        <button class="btn-secondary" (click)="navigateToExpenses()">
           <span class="material-symbols-outlined">receipt</span>
           Ajouter dépense
         </button>
@@ -132,7 +132,7 @@
             <span class="material-symbols-outlined">receipt_long</span>
             Factures récentes
           </h3>
-          <a href="#" class="link-primary">Voir tout →</a>
+          <button type="button" class="link-primary" (click)="navigateToInvoices()">Voir tout →</button>
         </div>
         <div class="table-scroll">
           <table>
@@ -232,6 +232,7 @@
             <span class="material-symbols-outlined">group</span>
             Activité de l'équipe
           </h3>
+          <button type="button" class="link-primary" (click)="navigateToClients()">Voir les clients →</button>
         </div>
         <div class="activity-list">
           <div class="activity-item">
@@ -267,19 +268,19 @@
           </h3>
         </div>
         <div class="quick-links-grid">
-          <a href="#" class="quick-link">
+          <a class="quick-link" (click)="navigateToInvoices()">
             <span class="material-symbols-outlined">description</span>
             <span>Créer facture</span>
           </a>
-          <a href="#" class="quick-link">
+          <a class="quick-link" (click)="navigateToExpenses()">
             <span class="material-symbols-outlined">credit_card</span>
             <span>Ajouter dépense</span>
           </a>
-          <a href="#" class="quick-link">
+          <a class="quick-link" (click)="navigateToClients()">
             <span class="material-symbols-outlined">people</span>
             <span>Gérer équipe</span>
           </a>
-          <a href="#" class="quick-link">
+          <a class="quick-link" (click)="navigateToCompanySettings()">
             <span class="material-symbols-outlined">settings</span>
             <span>Paramètres</span>
           </a>

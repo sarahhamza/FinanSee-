@@ -30,5 +30,21 @@ export class DashboardComponent implements OnInit {
     const user = JSON.parse(localStorage.getItem('user') || '{}');
     this.userName = user.firstName || '';
   }
+
+  navigateToInvoices(): void {
+    this.router.navigate(['/invoices']);
+  }
+
+  navigateToExpenses(): void {
+    this.router.navigate(['/expenses']);
+  }
+
+  navigateToClients(): void {
+    this.router.navigate(['/clients']);
+  }
+
+  navigateToCompanySettings(): void {
+    this.router.navigate(['/settings/company']);
+  }
 }
 

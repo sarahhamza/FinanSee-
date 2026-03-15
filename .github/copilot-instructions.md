@@ -1,8 +1,8 @@
-<!-- Use this file to provide workspace-specific custom instructions to Copilot. For more details, visit https://code.visualstudio.com/docs/copilot/copilot-customization#_use-a-githubcopilotinstructionsmd-file -->
+﻿<!-- Use this file to provide workspace-specific custom instructions to Copilot. For more details, visit https://code.visualstudio.com/docs/copilot/copilot-customization#_use-a-githubcopilotinstructionsmd-file -->
 - [x] Verify that the copilot-instructions.md file in the .github directory is created.
 
 - [x] Clarify Project Requirements
-	<!-- Projet: Swiver IA - SaaS Gestion Entreprise avec IA. Stack: Angular + Express.js + PostgreSQL -->
+	<!-- Projet: FinanSee AI - SaaS Gestion Entreprise avec IA. Stack: Angular + Express.js + PostgreSQL -->
 
 - [x] Scaffold the Project
 	<!--
@@ -71,7 +71,7 @@ DEVELOPMENT RULES:
 - Avoid adding media or external links unless explicitly requested.
 - Use placeholders only with a note that they should be replaced.
 - Use VS Code API tool only for VS Code extension projects.
-- Once the project is created, it is already opened in Visual Studio Code—do not suggest commands to open this project in Visual Studio again.
+- Once the project is created, it is already opened in Visual Studio Codeâ€”do not suggest commands to open this project in Visual Studio again.
 - If the project setup information has additional rules, follow them strictly.
 
 FOLDER CREATION RULES:
@@ -104,3 +104,4 @@ Before starting a new task in the above plan, update progress in the plan.
 - Work through each checklist item systematically.
 - Keep communication concise and focused.
 - Follow development best practices.
+

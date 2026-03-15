@@ -1,7 +1,9 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { TenantService } from '../../../core/services/tenant.service';
-import { CompanyService, TenantUser, Role } from '../../../core/services/company.service';
+import { CompanyService, TenantUser, Role, TenantInvitation } from '../../../core/services/company.service';
 import { UserTenant } from '../../../core/models/tenant.models';
 
 @Component({
@@ -12,7 +14,7 @@ import { UserTenant } from '../../../core/models/tenant.models';
     <div class="user-management-container">
       <div class="header">
         <h1>👥 Gestion des utilisateurs</h1>
-        <button class="btn-primary" (click)="showInviteModal = true">
+        <button class="btn-primary" (click)="openInviteModal()">
           ➕ Inviter un utilisateur
         </button>
       </div>
@@ -83,6 +85,60 @@ import { UserTenant } from '../../../core/models/tenant.models';
           <p>Chargement des utilisateurs...</p>
         </div>
 
+        <!-- Invitations List -->
+        <div class="invitations-section">
+          <div class="section-header">
+            <h2>Invitations envoyées</h2>
+            <button class="btn-secondary" (click)="loadInvitations()" [disabled]="invitationsLoading">
+              {{ invitationsLoading ? 'Actualisation…' : 'Actualiser' }}
+            </button>
+          </div>
+
+          <div *ngIf="invitationsLoading" class="loading-inline">Chargement des invitations...</div>
+
+          <div *ngIf="!invitationsLoading && invitations.length === 0" class="no-users">
+            <p>Aucune invitation envoyée</p>
+          </div>
+
+          <div *ngIf="!invitationsLoading && invitations.length > 0" class="users-table-container">
+            <table class="users-table">
+              <thead>
+                <tr>
+                  <th>Email invité</th>
+                  <th>Rôle</th>
+                  <th>Invité par</th>
+                  <th>Date</th>
+                  <th>Expiration</th>
+                  <th>Statut</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let invitation of invitations">
+                  <td>{{ invitation.email }}</td>
+                  <td>{{ invitation.roleName || '-' }}</td>
+                  <td>{{ invitation.inviterName || '-' }}</td>
+                  <td>{{ invitation.createdAt | date:'short' }}</td>
+                  <td>{{ invitation.expiresAt | date:'short' }}</td>
+                  <td>
+                    <span class="status-pill" [class]="'status-' + getInvitationDisplayStatus(invitation)">
+                      {{ getInvitationDisplayStatusLabel(invitation) }}
+                    </span>
+                  </td>
+                  <td>
+                    <button
+                      class="btn-delete"
+                      (click)="cancelInvitation(invitation)"
+                      [disabled]="invitation.status !== 'pending' || isInvitationExpired(invitation)">
+                      Annuler
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
         <!-- Messages -->
         <div *ngIf="successMessage" class="alert alert-success">
           ✅ {{ successMessage }}
@@ -96,8 +152,44 @@ import { UserTenant } from '../../../core/models/tenant.models';
       <div *ngIf="showInviteModal" class="modal-overlay" (click)="showInviteModal = false">
         <div class="modal" (click)="$event.stopPropagation()">
           <h2>Inviter un utilisateur</h2>
-          <p>Cette fonctionnalité est déjà implémentée dans le système d'invitation existant.</p>
-          <button class="btn-secondary" (click)="showInviteModal = false">Fermer</button>
+          <p>Envoyez une invitation par e-mail et attribuez un rôle au membre.</p>
+
+          <div class="invite-form">
+            <label>
+              <span>Email</span>
+              <input
+                type="email"
+                [value]="inviteEmail"
+                (input)="inviteEmail = $any($event.target).value"
+                placeholder="ex: user@entreprise.com"
+              />
+            </label>
+
+            <label>
+              <span>Rôle</span>
+              <select [value]="inviteRoleId" (change)="inviteRoleId = $any($event.target).value">
+                <option value="" disabled>Sélectionner un rôle</option>
+                <option *ngFor="let role of availableRoles" [value]="role.id">
+                  {{ role.name }}
+                </option>
+              </select>
+            </label>
+          </div>
+
+          <div *ngIf="inviteMessage" class="invite-feedback" [class.error]="inviteMessageType === 'error'" [class.success]="inviteMessageType === 'success'">
+            {{ inviteMessage }}
+
+            <div class="invite-feedback-actions" *ngIf="inviteManualLink">
+              <button class="btn-secondary" type="button" (click)="copyInvitationLink()">Copier le lien d'invitation</button>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button class="btn-secondary" (click)="showInviteModal = false" [disabled]="inviteLoading">Annuler</button>
+            <button class="btn-primary" (click)="sendInvitation()" [disabled]="inviteLoading || !inviteEmail || !inviteRoleId">
+              {{ inviteLoading ? 'Envoi…' : 'Envoyer invitation' }}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -337,29 +429,154 @@ import { UserTenant } from '../../../core/models/tenant.models';
       margin-top: 1.5rem;
       justify-content: flex-end;
     }
+
+    .invite-form {
+      display: grid;
+      gap: 0.9rem;
+      margin-top: 1rem;
+    }
+
+    .invite-form label {
+      display: grid;
+      gap: 0.35rem;
+      color: #1f1c19;
+      font-weight: 600;
+    }
+
+    .invite-form input,
+    .invite-form select {
+      width: 100%;
+      min-height: 44px;
+      border: 2px solid #e6ddd1;
+      border-radius: 10px;
+      padding: 0.55rem 0.7rem;
+      font: inherit;
+      background: #fff;
+    }
+
+    .invite-form input:focus,
+    .invite-form select:focus {
+      outline: none;
+      border-color: #547d4a;
+      box-shadow: 0 0 0 3px rgba(84, 125, 74, 0.12);
+    }
+
+    .invite-feedback {
+      margin-top: 0.8rem;
+      border-radius: 10px;
+      padding: 0.75rem 0.9rem;
+      font-size: 0.92rem;
+      line-height: 1.4;
+    }
+
+    .invite-feedback.error {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .invite-feedback.success {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .invite-feedback-actions {
+      margin-top: 0.7rem;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .invitations-section {
+      margin-top: 1.5rem;
+      background: white;
+      border-radius: 12px;
+      padding: 1rem;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.8rem;
+    }
+
+    .section-header h2 {
+      margin: 0;
+      font-size: 1.1rem;
+      color: #333;
+    }
+
+    .loading-inline {
+      color: #666;
+      padding: 0.5rem 0;
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+
+    .status-pending {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .status-accepted {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .status-rejected,
+    .status-cancelled {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .status-expired {
+      background: #e2e3e5;
+      color: #383d41;
+    }
   `]
 })
 export class UserManagementComponent implements OnInit {
   currentTenant: UserTenant | null = null;
   users: TenantUser[] = [];
+  invitations: TenantInvitation[] = [];
   availableRoles: Role[] = [];
   loading = false;
+  invitationsLoading = false;
   successMessage = '';
   errorMessage = '';
   showInviteModal = false;
+  inviteEmail = '';
+  inviteRoleId = '';
+  inviteLoading = false;
+  inviteMessage = '';
+  inviteMessageType: 'error' | 'success' = 'success';
+  inviteManualLink = '';
   userToRemove: TenantUser | null = null;
 
   constructor(
     private tenantService: TenantService,
-    private companyService: CompanyService
+    private companyService: CompanyService,
+    private router: Router
   ) {}
 
   ngOnInit(): void {
+    if (this.router.url.includes('/team/invite')) {
+      this.openInviteModal();
+    }
+
     this.tenantService.currentTenant$.subscribe((tenant: UserTenant | null) => {
       this.currentTenant = tenant;
       if (tenant) {
         this.loadUsers();
         this.loadRoles();
+        this.loadInvitations();
       }
     });
   }
@@ -371,9 +588,7 @@ export class UserManagementComponent implements OnInit {
     this.errorMessage = '';
     
     try {
-      this.users = await this.companyService.getTenantUsers(
-        this.currentTenant.tenantId
-      ).toPromise() || [];
+      this.users = await firstValueFrom(this.companyService.getTenantUsers(this.currentTenant.tenantId));
     } catch (error: any) {
       this.errorMessage = error?.error?.error || 'Erreur lors du chargement des utilisateurs';
       console.error(error);
@@ -385,7 +600,8 @@ export class UserManagementComponent implements OnInit {
 
   async loadRoles(): Promise<void> {
     try {
-      this.availableRoles = await this.companyService.getRoles().toPromise() || [];
+      this.availableRoles = await firstValueFrom(this.companyService.getRoles());
+      this.ensureInviteRoleSelection();
     } catch (error: any) {
       console.error('Error loading roles:', error);
       this.availableRoles = [];
@@ -394,6 +610,150 @@ export class UserManagementComponent implements OnInit {
 
   getInitials(firstName: string, lastName: string): string {
     return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
+  }
+
+  openInviteModal(): void {
+    if (!this.currentTenant) {
+      this.errorMessage = 'Veuillez sélectionner une entreprise avant d\'envoyer une invitation.';
+      return;
+    }
+
+    this.showInviteModal = true;
+    this.inviteEmail = '';
+    this.inviteMessage = '';
+    this.inviteManualLink = '';
+    this.ensureInviteRoleSelection();
+
+    if (!this.availableRoles.length) {
+      this.loadRoles();
+    }
+  }
+
+  async sendInvitation(): Promise<void> {
+    const email = this.inviteEmail.trim();
+
+    if (!this.currentTenant) {
+      this.inviteMessageType = 'error';
+      this.inviteMessage = 'Aucune entreprise sélectionnée.';
+      return;
+    }
+
+    if (!email) {
+      this.inviteMessageType = 'error';
+      this.inviteMessage = 'Veuillez renseigner un e-mail.';
+      return;
+    }
+
+    if (!this.isValidEmail(email)) {
+      this.inviteMessageType = 'error';
+      this.inviteMessage = 'Format d\'e-mail invalide.';
+      return;
+    }
+
+    if (!this.inviteRoleId) {
+      this.inviteMessageType = 'error';
+      this.inviteMessage = 'Veuillez sélectionner un rôle.';
+      return;
+    }
+
+    this.errorMessage = '';
+    this.successMessage = '';
+    this.inviteMessage = '';
+    this.inviteManualLink = '';
+    this.inviteLoading = true;
+
+    try {
+      const response = await firstValueFrom(
+        this.companyService.createInvitation(
+          email,
+          this.currentTenant.tenantId,
+          this.inviteRoleId
+        )
+      );
+
+      if (response?.emailSent) {
+        this.successMessage = `Invitation envoyée à ${email}`;
+        this.inviteMessageType = 'success';
+        this.inviteMessage = this.successMessage;
+        this.showInviteModal = false;
+      } else {
+        this.successMessage = response?.warning || 'Invitation créée, mais l\'e-mail n\'a pas pu être envoyé.';
+        if (response?.invitationUrl) {
+          this.inviteManualLink = response.invitationUrl;
+          this.successMessage += ` Lien d\'invitation: ${response.invitationUrl}`;
+        }
+        this.inviteMessageType = 'success';
+        this.inviteMessage = this.successMessage;
+      }
+      await this.loadInvitations();
+      setTimeout(() => this.successMessage = '', 8000);
+    } catch (error: any) {
+      this.errorMessage = error?.error?.error || 'Erreur lors de l\'envoi de l\'invitation';
+      this.inviteMessageType = 'error';
+      this.inviteMessage = this.errorMessage;
+      console.error(error);
+    } finally {
+      this.inviteLoading = false;
+    }
+  }
+
+  async loadInvitations(): Promise<void> {
+    if (!this.currentTenant) return;
+
+    this.invitationsLoading = true;
+    try {
+      this.invitations = await firstValueFrom(this.companyService.getTenantInvitations(this.currentTenant.tenantId));
+    } catch (error: any) {
+      this.errorMessage = error?.error?.error || 'Erreur lors du chargement des invitations';
+      this.invitations = [];
+    } finally {
+      this.invitationsLoading = false;
+    }
+  }
+
+  async cancelInvitation(invitation: TenantInvitation): Promise<void> {
+    if (!this.currentTenant || invitation.status !== 'pending' || this.isInvitationExpired(invitation)) {
+      return;
+    }
+
+    try {
+      await firstValueFrom(this.companyService.cancelInvitation(invitation.id));
+      this.successMessage = `Invitation annulée pour ${invitation.email}`;
+      await this.loadInvitations();
+      setTimeout(() => this.successMessage = '', 4000);
+    } catch (error: any) {
+      this.errorMessage = error?.error?.error || 'Erreur lors de l\'annulation de l\'invitation';
+    }
+  }
+
+  isInvitationExpired(invitation: TenantInvitation): boolean {
+    if (!invitation.expiresAt) {
+      return false;
+    }
+    return new Date(invitation.expiresAt).getTime() < Date.now();
+  }
+
+  getInvitationDisplayStatus(invitation: TenantInvitation): 'pending' | 'accepted' | 'rejected' | 'cancelled' | 'expired' {
+    if (invitation.status === 'pending' && this.isInvitationExpired(invitation)) {
+      return 'expired';
+    }
+    return invitation.status as 'pending' | 'accepted' | 'rejected' | 'cancelled';
+  }
+
+  getInvitationDisplayStatusLabel(invitation: TenantInvitation): string {
+    const status = this.getInvitationDisplayStatus(invitation);
+    switch (status) {
+      case 'accepted':
+        return 'acceptée';
+      case 'rejected':
+        return 'rejetée';
+      case 'cancelled':
+        return 'annulée';
+      case 'expired':
+        return 'expirée';
+      default:
+        return 'en attente';
+    }
   }
 
   async changeUserRole(user: TenantUser, event: Event): Promise<void> {
@@ -406,11 +766,11 @@ export class UserManagementComponent implements OnInit {
     this.successMessage = '';
 
     try {
-      await this.companyService.updateUserRole(
-        this.currentTenant.tenantId,
+      await firstValueFrom(this.companyService.updateUserRole(
         user.userId,
+        this.currentTenant.tenantId,
         newRoleId
-      ).toPromise();
+      ));
       
       this.successMessage = `Rôle de ${user.firstName} ${user.lastName} modifié avec succès`;
       setTimeout(() => this.successMessage = '', 3000);
@@ -440,10 +800,10 @@ export class UserManagementComponent implements OnInit {
     const userId = this.userToRemove.userId;
 
     try {
-      await this.companyService.removeUserFromTenant(
-        this.currentTenant.tenantId,
-        userId
-      ).toPromise();
+      await firstValueFrom(this.companyService.removeUserFromTenant(
+        userId,
+        this.currentTenant.tenantId
+      ));
       
       this.successMessage = `${userName} a été retiré(e) de l'entreprise`;
       setTimeout(() => this.successMessage = '', 3000);
@@ -453,6 +813,41 @@ export class UserManagementComponent implements OnInit {
       this.errorMessage = error?.error?.error || 'Erreur lors de la suppression de l\'utilisateur';
       console.error(error);
       this.userToRemove = null;
+    }
+  }
+
+  private ensureInviteRoleSelection(): void {
+    if (!this.inviteRoleId || !this.availableRoles.some((role) => role.id === this.inviteRoleId)) {
+      this.inviteRoleId = this.availableRoles[0]?.id || '';
+    }
+  }
+
+  private isValidEmail(email: string): boolean {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  }
+
+  async copyInvitationLink(): Promise<void> {
+    if (!this.inviteManualLink) {
+      return;
+    }
+
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(this.inviteManualLink);
+      } else {
+        const textArea = document.createElement('textarea');
+        textArea.value = this.inviteManualLink;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+      }
+
+      this.inviteMessageType = 'success';
+      this.inviteMessage = 'Lien d\'invitation copié dans le presse-papiers.';
+    } catch {
+      this.inviteMessageType = 'error';
+      this.inviteMessage = 'Copie impossible. Veuillez copier le lien affiché manuellement.';
     }
   }
 }

@@ -1,0 +1,268 @@
+﻿:host {
+  display: block;
+}
+
+.page-shell {
+  --ink: #0f2d33;
+  --muted: #6d665f;
+  --line: #d8d1c7;
+  --card: #ffffff;
+  --primary: #547d4a;
+  --primary-soft: #e8f8f7;
+  --danger: #db4c4f;
+  --accent: #ff8a3d;
+  display: grid;
+  gap: 1.5rem;
+}
+
+.hero-card,
+.panel,
+.stat-card,
+.modal-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: 0 24px 60px rgba(16, 35, 61, 0.08);
+}
+
+.hero-card {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 2rem;
+  background:
+    radial-gradient(circle at top right, rgba(255, 138, 61, 0.14), transparent 30%),
+    linear-gradient(135deg, #ffffff, #fff9f2 70%);
+}
+
+.eyebrow,
+.subline {
+  color: var(--muted);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.stat-card {
+  padding: 1.2rem;
+}
+
+.stat-card strong {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 1.55rem;
+  color: var(--ink);
+}
+
+.stat-card.accent {
+  background: linear-gradient(180deg, #fff5eb, #fff);
+}
+
+.stat-card.warning {
+  background: linear-gradient(180deg, #fff7d9, #fff);
+}
+
+.panel {
+  padding: 1.5rem;
+}
+
+.panel-header,
+.hero-card,
+.modal-header,
+.modal-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.filters,
+.inline-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.table-wrap {
+  overflow: auto;
+}
+
+.table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 1rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.status {
+  display: inline-flex;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  text-transform: capitalize;
+  background: #efe7db;
+  color: var(--ink);
+}
+
+.status.paid {
+  background: #e7f8ef;
+  color: #13794d;
+}
+
+.status.overdue,
+.status.cancelled {
+  background: #fff1f1;
+  color: var(--danger);
+}
+
+.status.sent,
+.status.pending,
+.status.partial {
+  background: #fff8e8;
+  color: #8a5a00;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0.8rem 0.95rem;
+  font: inherit;
+  color: var(--ink);
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-ghost,
+.btn-danger,
+.btn-close {
+  border: 0;
+  border-radius: 14px;
+  padding: 0.8rem 1rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: white;
+}
+
+.btn-secondary {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.btn-ghost {
+  background: #efe7db;
+  color: var(--ink);
+}
+
+.btn-danger {
+  background: #fff1f1;
+  color: var(--danger);
+}
+
+.error,
+.empty,
+.empty-state {
+  color: var(--muted);
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(16, 35, 61, 0.3);
+  display: grid;
+  align-items: start;
+  justify-items: center;
+  padding: 1.25rem 1rem;
+  overflow: auto;
+  z-index: 1200;
+}
+
+.modal-card {
+  width: min(860px, 100%);
+  max-height: calc(100vh - 2.5rem);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  overflow: auto;
+  padding-right: 0.25rem;
+}
+
+.modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--card);
+  padding-bottom: 0.75rem;
+}
+
+.modal-actions {
+  position: sticky;
+  bottom: 0;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  padding-top: 0.85rem;
+}
+
+label span {
+  display: block;
+  margin-bottom: 0.45rem;
+  color: var(--muted);
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 900px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hero-card,
+  .panel-header,
+  .form-grid {
+    display: grid;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-card {
+    max-height: calc(100vh - 1.5rem);
+    padding: 1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

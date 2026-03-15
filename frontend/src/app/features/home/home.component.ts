@@ -48,6 +48,10 @@ export class HomeComponent implements OnInit {
     this.router.navigate(['/tenant/my-requests']);
   }
 
+  navigateToHelp(): void {
+    this.router.navigate(['/info/help']);
+  }
+
   accessTenant(tenant: UserTenant): void {
     this.tenantService.setCurrentTenant(tenant);
     this.router.navigate(['/dashboard']);

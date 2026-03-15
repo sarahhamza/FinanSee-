@@ -86,16 +86,28 @@ export class InvitationService {
       expiresAt,
     });
 
-    // Send invitation email
-    await EmailService.sendInvitationEmail(
-      email,
-      token,
-      `${inviter.firstName} ${inviter.lastName}`,
-      tenant.name,
-      role.name
-    );
+    const invitationUrl = `${process.env.FRONTEND_URL || 'http://localhost:4200'}/invitation/accept?token=${token}`;
+    let emailSent = true;
+    let warning: string | undefined;
 
-    logger.info(`Invitation sent to ${email} for tenant ${tenantId}`);
+    // Keep invitation creation resilient to SMTP issues.
+    try {
+      await EmailService.sendInvitationEmail(
+        email,
+        token,
+        `${inviter.firstName} ${inviter.lastName}`,
+        tenant.name,
+        role.name
+      );
+      logger.info(`Invitation sent to ${email} for tenant ${tenantId}`);
+    } catch (error) {
+      emailSent = false;
+      warning = 'Invitation created, but email delivery failed. Please configure SMTP or share the invitation link manually.';
+      logger.warn(`Invitation created for ${email}, but email delivery failed`, {
+        tenantId,
+        invitationId: invitation.id,
+      });
+    }
 
     return {
       invitationId: invitation.id,
@@ -103,6 +115,9 @@ export class InvitationService {
       tenantName: tenant.name,
       roleName: role.name,
       expiresAt: invitation.expiresAt,
+      emailSent,
+      warning,
+      invitationUrl,
     };
   }
 

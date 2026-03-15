@@ -1,27 +1,43 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-/* Global styles */
+
+:root {
+  --app-bg: #efe9df;
+  --app-bg-soft: #f6f1e8;
+  --surface: #fffdfa;
+  --surface-soft: #f3eee6;
+  --ink: #1f1c19;
+  --muted: #6d665f;
+  --line: #d8d0c5;
+  --primary: #547d4a;
+  --primary-strong: #325c3e;
+  --accent: #8b5d33;
+}
+
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
-html, body {
+html,
+body {
   height: 100%;
-  margin: 0;
-  font-family: 'Roboto', sans-serif;
-  background-color: #f5f5f5;
 }
 
 body {
   margin: 0;
-  font-family: Roboto, "Helvetica Neue", sans-serif;
+  font-family: 'DM Sans', 'Segoe UI', sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 8% 12%, rgba(84, 125, 74, 0.08), transparent 34%),
+    radial-gradient(circle at 88% 20%, rgba(139, 93, 51, 0.08), transparent 28%),
+    linear-gradient(180deg, var(--app-bg-soft) 0%, var(--app-bg) 100%);
 }
 
 a {
-  color: #667eea;
+  color: var(--primary-strong);
   text-decoration: none;
 }
 

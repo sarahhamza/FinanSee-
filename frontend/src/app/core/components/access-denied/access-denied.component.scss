@@ -1,8 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,300,0,0');
+﻿@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,300,0,0');
 
 .access-denied-container {
   min-height: 100vh;
-  background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf2 100%);
+  background: linear-gradient(135deg, #f3eee6 0%, #e6ddd1 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -68,7 +68,7 @@
 h1 {
   font-size: 32px;
   font-weight: 700;
-  color: #0f2033;
+  color: #1f1c19;
   margin: 0 0 12px;
 }
 
@@ -80,7 +80,7 @@ h1 {
 
 // Details Box
 .details-box {
-  background: #f8f9fb;
+  background: #f8f4ed;
   border-radius: 14px;
   padding: 24px;
   margin-bottom: 24px;
@@ -100,7 +100,7 @@ h1 {
   }
 
   .material-symbols-outlined {
-    color: #0080ff;
+    color: #547d4a;
     font-size: 24px;
     flex-shrink: 0;
   }
@@ -115,12 +115,12 @@ h1 {
 
   p {
     font-size: 15px;
-    color: #0f2033;
+    color: #1f1c19;
     margin: 0;
 
     &.current-role {
       font-weight: 600;
-      color: #0080ff;
+      color: #547d4a;
     }
 
     &.required-role {
@@ -143,7 +143,7 @@ h1 {
   text-align: left;
 
   .material-symbols-outlined {
-    color: #0080ff;
+    color: #547d4a;
     font-size: 24px;
     flex-shrink: 0;
   }
@@ -152,13 +152,13 @@ h1 {
     display: block;
     font-size: 15px;
     font-weight: 700;
-    color: #0080ff;
+    color: #547d4a;
     margin-bottom: 6px;
   }
 
   p {
     font-size: 14px;
-    color: #0f2033;
+    color: #1f1c19;
     margin: 0;
     line-height: 1.6;
   }
@@ -166,7 +166,7 @@ h1 {
 
 // Permissions Section
 .permissions-section {
-  background: #f8f9fb;
+  background: #f8f4ed;
   border-radius: 14px;
   padding: 24px;
   margin-bottom: 32px;
@@ -178,11 +178,11 @@ h1 {
     gap: 10px;
     font-size: 16px;
     font-weight: 700;
-    color: #0f2033;
+    color: #1f1c19;
     margin: 0 0 20px;
 
     .material-symbols-outlined {
-      color: #0080ff;
+      color: #547d4a;
       font-size: 22px;
     }
   }
@@ -210,10 +210,10 @@ h1 {
 
   &.available {
     background: rgba(34, 197, 94, 0.1);
-    color: #22c55e;
+    color: #547d4a;
 
     .material-symbols-outlined {
-      color: #22c55e;
+      color: #547d4a;
     }
   }
 
@@ -254,7 +254,7 @@ h1 {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #0080ff, #00d4ff);
+  background: linear-gradient(135deg, #547d4a, #8b5d33);
   color: white;
   box-shadow: 0 4px 16px rgba(0, 128, 255, 0.3);
 
@@ -267,18 +267,18 @@ h1 {
 .btn-secondary {
   background: white;
   color: #6b7280;
-  border: 2px solid #e8ecf2;
+  border: 2px solid #e6ddd1;
 
   &:hover {
-    background: #f8f9fb;
+    background: #f8f4ed;
     border-color: #cbd5e1;
   }
 }
 
 .contact-button {
   background: rgba(0, 128, 255, 0.05);
-  border: 2px dashed #0080ff;
-  color: #0080ff;
+  border: 2px dashed #547d4a;
+  color: #547d4a;
   padding: 12px 24px;
   border-radius: 10px;
   font-size: 14px;
@@ -291,7 +291,7 @@ h1 {
 
   &:hover {
     background: rgba(0, 128, 255, 0.1);
-    border-color: #00d4ff;
+    border-color: #8b5d33;
   }
 
   .material-symbols-outlined {
@@ -373,3 +373,4 @@ h1 {
     justify-content: center;
   }
 }
+

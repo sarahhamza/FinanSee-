@@ -47,6 +47,10 @@ export class LoginComponent {
     this.router.navigate(['/forgot-password']);
   }
 
+  goToInfo(topic: string) {
+    this.router.navigate(['/info', topic]);
+  }
+
   onSubmit() {
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
@@ -84,9 +88,27 @@ export class LoginComponent {
       },
       error: (error) => {
         this.loading = false;
-        this.errorMessage = error.error?.error || 'Une erreur est survenue lors de la connexion';
+        this.errorMessage = this.extractErrorMessage(error);
         console.error('Login error:', error);
       }
     });
+  }
+
+  private extractErrorMessage(error: any): string {
+    const apiError = error?.error;
+
+    if (typeof apiError?.error === 'string') {
+      return apiError.error;
+    }
+
+    if (typeof apiError?.error?.message === 'string') {
+      return apiError.error.message;
+    }
+
+    if (typeof apiError?.message === 'string') {
+      return apiError.message;
+    }
+
+    return 'Une erreur est survenue lors de la connexion';
   }
 }
