@@ -1,161 +1,126 @@
-﻿# FinanSee AI / FinanSee - Plateforme SaaS de Gestion d'Entreprise PrÃ©dictive
+FinanSee AI combine la gestion opérationnelle quotidienne et l’analyse prédictive pour aider les entreprises à anticiper les risques.
 
-## ðŸš€ Vue d'ensemble
+Fonctionnalités principales :
 
-**FinanSee AI** s'appuie sur la base applicative FinanSee pour proposer une plateforme SaaS de gestion d'entreprise combinant opÃ©rations quotidiennes et dÃ©tection proactive des risques financiers.
+Authentification sécurisée et gestion des comptes
+Gestion multi-tenant (plusieurs entreprises)
+Gestion des utilisateurs et rôles (RBAC)
+Invitations des membres par email avec envoi d’identifiants
+Gestion clients, factures et dépenses
+Cockpit de risques financiers et alertes intelligentes
 
-### Valeur ajoutÃ©e unique
-- âœ… DÃ©tection automatique des anomalies sur factures et dÃ©penses
-- âœ… PrÃ©diction des risques financiers (trÃ©sorerie, retards paiement)
-- âœ… Dashboard de risques consolidÃ© avec alertes intelligentes
-- âœ… Approche proactive vs rÃ©active
+2. Stack technique
+Frontend : Angular 17 + TypeScript
+Backend : Node.js + Express + TypeScript
+Base de données : PostgreSQL
+Emails transactionnels : SMTP (Brevo recommandé)
 
-### Modules dÃ©sormais disponibles
-- âœ… Gestion clients avec suivi du portefeuille et des encaissements
-- âœ… Facturation tenant-aware avec suivi des statuts et du recouvrement
-- âœ… Gestion des dÃ©penses et catÃ©gorisation pour analyses de coÃ»ts
-- âœ… Cockpit de risques IA avec score global, KPI et alertes actionnables
+4. Architecture du projet
+Projet monorepo :
+ProjetDev/
+  backend/
+  frontend/
+  [README.md](http://_vscodecontentref_/0)
 
-## ðŸ“‹ Avancement produit
+6. Prérequis
+Node.js 18+
+npm
+PostgreSQL 14+
 
-**Socle existant** : authentification, multi-tenant, gestion utilisateurs
-
-**Nouveaux blocs FinanSee AI livrÃ©s** : clients, factures, dÃ©penses, moteur de risques et cockpit prÃ©dictif
-
-### User Stories fondations
-- US-001 : Inscription utilisateur
-- US-002 : Connexion sÃ©curisÃ©e
-- US-003 : RÃ©initialisation mot de passe
-- US-004 : CrÃ©ation tenant (entreprise)
-- US-005 : Configuration entreprise
-- US-006 : Invitation membres
-- US-007 : Attribution des rÃ´les (RBAC)
-- US-008 : Acceptation invitation
-- US-009 : Historisation automatique (prÃ©paration IA)
-
-### Extension FinanSee AI
-- Gestion des clients et de leurs conditions de paiement
-- CrÃ©ation et suivi des factures avec Ã©tats mÃ©tier
-- Enregistrement et validation des dÃ©penses
-- DÃ©tection proactive des retards, tensions de trÃ©sorerie, anomalies de dÃ©penses et faibles marges
-
-## ðŸ—ï¸ Architecture
-
-### Stack technique
-- **Frontend** : Angular 17+ (TypeScript)
-- **Backend** : Express.js (Node.js + TypeScript)
-- **Base de donnÃ©es** : PostgreSQL
-- **IA** : Python (scikit-learn, pandas) - Sprint 5+
-
-### Structure monorepo
-```
-finansee/
-â”œâ”€â”€ backend/          # API Express.js + PostgreSQL
-â”œâ”€â”€ frontend/         # Application Angular
-â”œâ”€â”€ docs/             # Documentation Sprint 1
-â””â”€â”€ README.md
-```
-
-## ðŸ› ï¸ Installation et dÃ©marrage
-
-### PrÃ©requis
-- Node.js 18+
-- PostgreSQL 14+
-- pnpm (recommandÃ©) ou npm
-
-### Backend
-
-```powershell
+7. Installation
+Backend :
 cd backend
 npm install
-# Copier .env.example vers .env et configurer la BDD
-npm run dev
-```
 
-Le backend dÃ©marre sur `http://localhost:3000`
-
-### Frontend
-
-```powershell
+Frontend :
 cd frontend
 npm install
-npm start
-```
 
-Le frontend démarre sur `http://localhost:4200`
+6. Configuration
+Créer et configurer le fichier .env avec au minimum :
+NODE_ENV=development
+PORT=3000
+API_PREFIX=/api
 
-### Base de donnÃ©es
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=finansee_db
+DB_USER=postgres
+DB_PASSWORD=your_db_password
 
-```powershell
-# Créer la base de données PostgreSQL
-psql -U postgres
-CREATE DATABASE finansee_dev;
+JWT_SECRET=your_strong_secret
+JWT_ACCESS_EXPIRATION=24h
+JWT_REFRESH_EXPIRATION=30d
 
-# Les migrations seront appliquées au démarrage du backend
-```
+SMTP_HOST=smtp-relay.brevo.com
+SMTP_PORT=587
+SMTP_USER=your_brevo_smtp_login
+SMTP_PASSWORD=your_brevo_smtp_key
+EMAIL_FROM=your_verified_sender_email
 
-## Roles et permissions (RBAC)
+FRONTEND_URL=http://localhost:4200
+CORS_ORIGIN=http://localhost:4200
 
-| RÃ´le | Description | Permissions |
-|------|-------------|-------------|
-| **Platform Admin** | Administrateur technique | Gestion globale des tenants |
-| **Business Owner** | Dirigeant | Vision stratÃ©gique, dashboard risques |
-| **Business Admin** | Gestionnaire | Gestion utilisateurs, rÃ´les |
-| **Accountant** | Comptable | Facturation, dÃ©penses, reporting |
-| **Team Member** | Collaborateur | Saisie dÃ©penses, consultation limitÃ©e |
+7. Lancement en développement
+Backend :
+npm --prefix backend run dev
 
-## ðŸ“– Documentation complÃ¨te
+Frontend :
+npm --prefix frontend start
 
-Voir le dossier [docs/](docs/) pour :
-- SpÃ©cifications dÃ©taillÃ©es Sprint 1
-- Backlog produit priorisÃ©
-- Diagrammes UML (cas d'utilisation)
-- SchÃ©ma base de donnÃ©es
-- API documentation
+Accès :
 
-## ðŸ” SÃ©curitÃ©
+Frontend : http://localhost:4200
+Backend API : http://localhost:3000
+8. Modules fonctionnels
+Authentification :
 
-- Chiffrement des mots de passe (bcrypt)
-- JWT pour l'authentification
-- HTTPS en production
-- Isolation stricte multi-tenant
-- RBAC (Role-Based Access Control)
+Inscription
+Connexion
+Mot de passe oublié / réinitialisation
+Gestion d’entreprise :
 
-## ðŸ§ª Tests
+Création et configuration de tenant
+Gestion des utilisateurs
+Attribution de rôles
+Invitations :
 
-```powershell
-# Backend
-cd backend
-npm test
+Invitation d’un membre avec prénom, nom, email, rôle
+Création compte + mot de passe temporaire
+Envoi email d’identifiants
+Retour visuel dans l’UI (popup de succès/erreur)
+Finance :
 
-# Frontend
-cd frontend
-npm test
-```
+Clients
+Factures (statuts, suivi)
+Dépenses (catégories, validation)
+IA / Risques :
 
-## ðŸ“… Roadmap Sprints
+Score de risque consolidé
+Alertes actives
+KPI et tendance financière
+9. Scripts utiles
+Backend :
+npm --prefix backend run dev
+npm --prefix backend run build
+npm --prefix backend start
 
-| Sprint | Focus | DurÃ©e |
-|--------|-------|-------|
-| **Sprint 1** | Fondations (auth, multi-tenant) | 2 sem âœ… |
-| Sprint 2 | Clients & Facturation + IA Anomalies | 2 sem |
-| Sprint 3 | Facturation avancÃ©e + IA | 2 sem |
-| Sprint 4 | DÃ©penses & Reporting + IA | 2 sem |
-| Sprint 5 | IA Risques financiers | 2 sem |
-| Sprint 6 | Dashboard IA & Finalisation | 2 sem |
+Frontend :
+npm --prefix frontend start
+npm --prefix frontend run build
 
-## ðŸ‘¥ Ã‰quipe SCRUM
+10. Dépannage SMTP (emails)
+Si les emails ne partent pas :
 
-- **Scrum Master** : DÃ©veloppeur 1
-- **Product Owner** : Chef de projet
-- **DÃ©veloppeur Fullstack** : DÃ©veloppeur 2
-- **DÃ©veloppeur IA/Backend** : DÃ©veloppeur 3
+Vérifier SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD
+Vérifier que SMTP_USER est le login SMTP Brevo (pas forcément votre email personnel)
+Vérifier que EMAIL_FROM est validé dans Brevo
+Tester la connexion SMTP via le script backend de test email
 
-## ðŸ“„ Licence
-
-PropriÃ©taire - Tous droits rÃ©servÃ©s
-
----
-
-**FinanSee AI** - Une plateforme de gestion prÃ©dictive pour TPE/PME
+11. Sécurité
+    
+Mots de passe hashés (bcrypt)
+Authentification JWT
+Isolation stricte multi-tenant
+Contrôle d’accès par rôles (RBAC)
 
