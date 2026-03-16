@@ -1,43 +1,62 @@
+
+# FinanSee AI
+
+Plateforme SaaS de gestion d’entreprise multi-tenant avec détection proactive des risques financiers.
+
+## Vue d’ensemble
+
 FinanSee AI combine la gestion opérationnelle quotidienne et l’analyse prédictive pour aider les entreprises à anticiper les risques.
 
-Fonctionnalités principales :
+Valeur ajoutée :
+- Détection automatique d’anomalies sur factures et dépenses
+- Suivi des risques financiers (trésorerie, retards de paiement, marges)
+- Alertes intelligentes et cockpit de pilotage
+- Gestion multi-tenant avec rôles et permissions
 
-Authentification sécurisée et gestion des comptes
-Gestion multi-tenant (plusieurs entreprises)
-Gestion des utilisateurs et rôles (RBAC)
-Invitations des membres par email avec envoi d’identifiants
-Gestion clients, factures et dépenses
-Cockpit de risques financiers et alertes intelligentes
+## Fonctionnalités principales
 
-2. Stack technique
-Frontend : Angular 17 + TypeScript
-Backend : Node.js + Express + TypeScript
-Base de données : PostgreSQL
-Emails transactionnels : SMTP (Brevo recommandé)
+- Authentification sécurisée (inscription, connexion, mot de passe oublié)
+- Gestion d’entreprise (tenant), utilisateurs et rôles RBAC
+- Invitation de membres par email avec création de compte et mot de passe temporaire
+- Gestion clients
+- Gestion factures (création, statuts, suivi)
+- Gestion dépenses (catégories, validation, analyse)
+- Dashboard de risques et indicateurs financiers
 
-4. Architecture du projet
-Projet monorepo :
+## Stack technique
+
+- Frontend : Angular 17 + TypeScript
+- Backend : Node.js + Express + TypeScript
+- Base de données : PostgreSQL
+- Emails transactionnels : SMTP (Brevo recommandé)
+
+## Structure du projet
+
 ProjetDev/
-  backend/
-  frontend/
-  [README.md](http://_vscodecontentref_/0)
+- backend/
+- frontend/
+- README.md
 
-6. Prérequis
-Node.js 18+
-npm
-PostgreSQL 14+
+## Prérequis
 
-7. Installation
+- Node.js 18 ou plus
+- npm
+- PostgreSQL 14 ou plus
+
+## Installation
+
 Backend :
-cd backend
-npm install
+1. Aller dans le dossier backend
+2. Lancer npm install
 
 Frontend :
-cd frontend
-npm install
+1. Aller dans le dossier frontend
+2. Lancer npm install
 
-6. Configuration
-Créer et configurer le fichier .env avec au minimum :
+## Configuration
+
+Créer le fichier .env avec les variables minimales suivantes :
+
 NODE_ENV=development
 PORT=3000
 API_PREFIX=/api
@@ -61,66 +80,97 @@ EMAIL_FROM=your_verified_sender_email
 FRONTEND_URL=http://localhost:4200
 CORS_ORIGIN=http://localhost:4200
 
-7. Lancement en développement
+
+## Lancement en développement
+
 Backend :
-npm --prefix backend run dev
+- npm --prefix backend run dev
 
 Frontend :
-npm --prefix frontend start
+- npm --prefix frontend start
 
 Accès :
+- Frontend : http://localhost:4200
+- Backend : http://localhost:3000
 
-Frontend : http://localhost:4200
-Backend API : http://localhost:3000
-8. Modules fonctionnels
-Authentification :
+## Flux invitation membre
 
-Inscription
-Connexion
-Mot de passe oublié / réinitialisation
-Gestion d’entreprise :
+1. Un admin invite un membre avec prénom, nom, email et rôle
+2. Le backend crée le compte utilisateur (si nécessaire)
+3. Un mot de passe temporaire est généré
+4. Les identifiants sont envoyés par email
+5. Le frontend affiche un popup de confirmation
 
-Création et configuration de tenant
-Gestion des utilisateurs
-Attribution de rôles
+## Endpoints API principaux
+
+Auth :
+- POST /api/auth/register
+- POST /api/auth/login
+- POST /api/auth/forgot-password
+- POST /api/auth/reset-password
+
+Tenants :
+- POST /api/tenants
+- GET /api/tenants/profile
+- PUT /api/tenants/profile
+
+Users :
+- GET /api/users
+- PUT /api/users/:id/role
+
 Invitations :
+- POST /api/invitations/invite-member
+- GET /api/invitations/tenant/:tenantId
+- DELETE /api/invitations/:id
 
-Invitation d’un membre avec prénom, nom, email, rôle
-Création compte + mot de passe temporaire
-Envoi email d’identifiants
-Retour visuel dans l’UI (popup de succès/erreur)
-Finance :
+Clients :
+- GET /api/clients
+- POST /api/clients
+- PUT /api/clients/:id
+- DELETE /api/clients/:id
 
-Clients
-Factures (statuts, suivi)
-Dépenses (catégories, validation)
-IA / Risques :
+Factures :
+- GET /api/invoices
+- POST /api/invoices
+- PATCH /api/invoices/:id/status
 
-Score de risque consolidé
-Alertes actives
-KPI et tendance financière
-9. Scripts utiles
+Dépenses :
+- GET /api/expenses
+- POST /api/expenses
+- PUT /api/expenses/:id
+- PATCH /api/expenses/:id/status
+
+Risques :
+- POST /api/risk/analyze
+- GET /api/risk/score
+- GET /api/risk/alerts
+- GET /api/risk/kpis
+- GET /api/risk/trend
+
+## Scripts utiles
+
 Backend :
-npm --prefix backend run dev
-npm --prefix backend run build
-npm --prefix backend start
+- npm --prefix backend run dev
+- npm --prefix backend run build
+- npm --prefix backend start
 
 Frontend :
-npm --prefix frontend start
-npm --prefix frontend run build
+- npm --prefix frontend start
+- npm --prefix frontend run build
 
-10. Dépannage SMTP (emails)
-Si les emails ne partent pas :
+## Dépannage email SMTP
 
-Vérifier SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD
-Vérifier que SMTP_USER est le login SMTP Brevo (pas forcément votre email personnel)
-Vérifier que EMAIL_FROM est validé dans Brevo
-Tester la connexion SMTP via le script backend de test email
+Si l’email ne part pas :
+- Vérifier SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD
+- Vérifier que SMTP_USER correspond au login SMTP Brevo
+- Vérifier que EMAIL_FROM est un expéditeur validé dans Brevo
+- Tester la connexion SMTP avec le script de test email backend
 
-11. Sécurité
-    
-Mots de passe hashés (bcrypt)
-Authentification JWT
-Isolation stricte multi-tenant
-Contrôle d’accès par rôles (RBAC)
+## Sécurité
+
+- Mots de passe hashés (bcrypt)
+- Authentification JWT
+- Isolation stricte multi-tenant
+- Contrôle d’accès RBAC
+- Validation des entrées et gestion des erreurs
 
