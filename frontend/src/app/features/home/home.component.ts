@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { TenantService } from '../../core/services/tenant.service';
+import { AuthService } from '../../core/services/auth.service';
 import { UserTenant } from '../../core/models/tenant.models';
 
 @Component({
@@ -17,13 +18,15 @@ export class HomeComponent implements OnInit {
 
   constructor(
     private tenantService: TenantService,
+    private authService: AuthService,
     private router: Router
   ) {}
 
   ngOnInit(): void {
     // Get user info from localStorage or auth service
-    const user = JSON.parse(localStorage.getItem('user') || '{}');
-    this.userName = user.firstName ? `${user.firstName} ${user.lastName}` : user.email;
+    const user = this.authService.getStoredUser() || {};
+    const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
+    this.userName = fullName || user.name || user.email || 'Utilisateur';
 
     // Load user's tenants
     this.tenantService.loadUserTenants().subscribe({

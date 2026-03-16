@@ -368,8 +368,7 @@ export class EditProfileComponent implements OnInit {
   }
 
   loadUserProfile(): void {
-    // Get user from localStorage
-    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    const user = this.authService.getStoredUser() || {};
     this.currentUser = user;
     
     this.userInitials = `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`.toUpperCase();

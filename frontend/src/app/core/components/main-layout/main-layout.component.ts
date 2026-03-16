@@ -64,10 +64,14 @@ export class MainLayoutComponent implements OnInit {
   }
 
   loadUserInfo(): void {
-    const user = JSON.parse(localStorage.getItem('user') || '{}');
-    this.userName = `${user.firstName} ${user.lastName}`;
-    this.userEmail = user.email;
-    this.userInitials = `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`.toUpperCase();
+    const user = this.authService.getStoredUser() || {};
+    const firstName = user.firstName?.trim?.() || '';
+    const lastName = user.lastName?.trim?.() || '';
+    const fullName = `${firstName} ${lastName}`.trim();
+
+    this.userName = fullName || user.name || user.email || 'Utilisateur';
+    this.userEmail = user.email || '';
+    this.userInitials = `${firstName[0] || ''}${lastName[0] || ''}`.toUpperCase() || (this.userName[0] || 'U').toUpperCase();
     this.userPhoto = localStorage.getItem('userPhoto');
   }
 

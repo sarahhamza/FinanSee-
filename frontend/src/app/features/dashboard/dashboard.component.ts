@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
+import { AuthService } from '../../core/services/auth.service';
 import { TenantService } from '../../core/services/tenant.service';
 import { UserTenant } from '../../core/models/tenant.models';
 
@@ -17,6 +18,7 @@ export class DashboardComponent implements OnInit {
 
   constructor(
     public router: Router,
+    private authService: AuthService,
     private tenantService: TenantService
   ) {}
 
@@ -27,8 +29,8 @@ export class DashboardComponent implements OnInit {
     });
 
     // Get user info
-    const user = JSON.parse(localStorage.getItem('user') || '{}');
-    this.userName = user.firstName || '';
+    const user = this.authService.getStoredUser() || {};
+    this.userName = user.firstName || user.name || user.email || '';
   }
 
   navigateToInvoices(): void {

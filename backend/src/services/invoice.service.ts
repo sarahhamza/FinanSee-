@@ -49,6 +49,29 @@ export class InvoiceService {
     return `${value.toFixed(2)} EUR`;
   }
 
+  private static formatDocumentDate(value: unknown): string {
+    if (!value) return '-';
+
+    const date = value instanceof Date ? value : new Date(String(value));
+    if (Number.isNaN(date.getTime())) {
+      return String(value);
+    }
+
+    return date.toLocaleDateString('fr-FR');
+  }
+
+  private static formatInvoiceStatus(status: string): string {
+    const labels: Record<string, string> = {
+      draft: 'Brouillon',
+      sent: 'Envoyee',
+      overdue: 'En retard',
+      paid: 'Payee',
+      cancelled: 'Annulee',
+    };
+
+    return labels[status] || status;
+  }
+
   private static getAnomalySeverity(ratio: number, thresholdMultiplier: number): 'medium' | 'high' | 'critical' {
     if (ratio >= thresholdMultiplier * 1.75) return 'critical';
     if (ratio >= thresholdMultiplier * 1.35) return 'high';
@@ -513,57 +536,155 @@ export class InvoiceService {
     const client = invoiceAny.client;
     const tenant = invoiceAny.tenant;
     const items = (invoiceAny.items || []) as InvoiceItem[];
+    const invoiceStatus = this.formatInvoiceStatus(invoice.status);
+    const issueDate = this.formatDocumentDate(invoice.issueDate);
+    const dueDate = this.formatDocumentDate(invoice.dueDate);
+    const paymentMethod = invoice.paymentMethod || 'Non specifie';
+    const tenantDetails = [tenant?.address, tenant?.phone, tenant?.email, tenant?.siret ? `SIRET: ${tenant.siret}` : null].filter(Boolean);
+    const clientDetails = [client?.contactName, client?.address, client?.email, client?.phone, client?.vatNumber ? `TVA: ${client.vatNumber}` : null, client?.siret ? `SIRET: ${client.siret}` : null].filter(Boolean);
+    const paymentDetails = [tenant?.bankName ? `Banque: ${tenant.bankName}` : null, tenant?.bankIban ? `IBAN: ${tenant.bankIban}` : null, tenant?.bankBic ? `BIC: ${tenant.bankBic}` : null].filter(Boolean);
 
     return new Promise<Buffer>((resolve, reject) => {
       const doc = new PDFDocument({ size: 'A4', margin: 50 });
       const chunks: Buffer[] = [];
+      const pageWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+      const leftX = doc.page.margins.left;
+      const rightX = leftX + pageWidth;
+      const colors = {
+        ink: '#1f2937',
+        muted: '#6b7280',
+        border: '#d9e2ec',
+        soft: '#f8fafc',
+        accent: '#8b5d33',
+        accentSoft: '#f7efe7',
+        success: '#547d4a',
+      };
+
+      const drawLabeledLines = (x: number, y: number, title: string, lines: string[], width: number) => {
+        doc.roundedRect(x, y, width, 102, 10).fillAndStroke('#ffffff', colors.border);
+        doc.fillColor(colors.muted).fontSize(9).font('Helvetica-Bold').text(title.toUpperCase(), x + 14, y + 14, { width: width - 28 });
+
+        let lineY = y + 34;
+        lines.forEach((line, index) => {
+          doc
+            .fillColor(index === 0 ? colors.ink : colors.muted)
+            .font(index === 0 ? 'Helvetica-Bold' : 'Helvetica')
+            .fontSize(index === 0 ? 11 : 10)
+            .text(line, x + 14, lineY, { width: width - 28 });
+          lineY = doc.y + 4;
+        });
+      };
+
+      const drawTableHeader = (y: number) => {
+        doc.roundedRect(leftX, y, pageWidth, 26, 6).fill(colors.accent);
+        doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(9);
+        doc.text('Description', leftX + 12, y + 8, { width: 210 });
+        doc.text('Qte', leftX + 232, y + 8, { width: 42, align: 'center' });
+        doc.text('PU HT', leftX + 280, y + 8, { width: 74, align: 'right' });
+        doc.text('TVA', leftX + 360, y + 8, { width: 48, align: 'right' });
+        doc.text('Total TTC', leftX + 412, y + 8, { width: 71, align: 'right' });
+      };
 
       doc.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
       doc.on('end', () => resolve(Buffer.concat(chunks)));
       doc.on('error', reject);
 
-      doc.fontSize(18).text(tenant?.name || 'Entreprise', { align: 'left' });
-      doc.moveDown(0.5);
-      doc.fontSize(12).text(`Facture: ${invoice.invoiceNumber}`);
-      doc.text(`Date: ${invoice.issueDate}`);
-      doc.text(`Echeance: ${invoice.dueDate}`);
-      doc.text(`Statut: ${invoice.status}`);
+      doc.roundedRect(leftX, 42, pageWidth, 92, 18).fill(colors.accentSoft);
+      doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(23).text(tenant?.name || 'Entreprise', leftX + 18, 60, { width: 250 });
+      doc.fillColor(colors.muted).font('Helvetica').fontSize(10).text('Document commercial genere depuis FinanSee', leftX + 18, 92, { width: 260 });
 
-      doc.moveDown();
-      doc.fontSize(13).text('Client', { underline: true });
-      doc.fontSize(11).text(client?.name || '-');
-      if (client?.email) doc.text(client.email);
-      if (client?.address) doc.text(client.address);
+      doc.fillColor(colors.accent).font('Helvetica-Bold').fontSize(24).text('FACTURE', rightX - 160, 60, { width: 140, align: 'right' });
+      doc.roundedRect(rightX - 132, 94, 112, 22, 11).fill('#ffffff');
+      doc.fillColor(colors.success).font('Helvetica-Bold').fontSize(10).text(invoiceStatus, rightX - 132, 101, { width: 112, align: 'center' });
 
-      doc.moveDown();
-      doc.fontSize(13).text('Lignes', { underline: true });
-      doc.moveDown(0.5);
+      doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(10).text(`No ${invoice.invoiceNumber}`, leftX, 154);
+      doc.font('Helvetica').fontSize(10).fillColor(colors.muted);
+      doc.text(`Date d'emission: ${issueDate}`, leftX, 172);
+      doc.text(`Echeance: ${dueDate}`, leftX, 188);
+      doc.text(`Mode de paiement: ${paymentMethod}`, leftX, 204, { width: 220 });
 
-      items.forEach((item) => {
+      drawLabeledLines(leftX, 236, 'Emetteur', [tenant?.name || 'Entreprise', ...tenantDetails.map(String)], 232);
+      drawLabeledLines(leftX + 248, 236, 'Facturer a', [client?.name || 'Client', ...clientDetails.map(String)], 247);
+
+      let currentY = 358;
+      drawTableHeader(currentY);
+      currentY += 38;
+
+      items.forEach((item, index) => {
+        if (currentY > doc.page.height - 180) {
+          doc.addPage();
+          currentY = 60;
+          drawTableHeader(currentY);
+          currentY += 38;
+        }
+
         const qty = Number((item as any).quantity || 0);
         const unitPrice = Number((item as any).unitPrice || 0);
         const lineTotal = Number((item as any).total || 0);
-        doc.fontSize(10).text(`${(item as any).description || ''}`);
-        doc.fontSize(10).fillColor('#444').text(`${qty} x ${this.formatCurrency(unitPrice)}  |  TVA ${Number((item as any).vatRate || 0)}%  |  Total ${this.formatCurrency(lineTotal)}`);
-        doc.fillColor('#000');
-        doc.moveDown(0.4);
+        const vatRate = Number((item as any).vatRate || 0);
+        const unit = (item as any).unit ? ` ${(item as any).unit}` : '';
+        const description = String((item as any).description || '').trim() || '-';
+        const rowHeight = 34;
+
+        if (index % 2 === 0) {
+          doc.rect(leftX, currentY - 6, pageWidth, rowHeight).fill(colors.soft);
+        }
+
+        doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(10).text(description, leftX + 12, currentY, { width: 210 });
+        doc.fillColor(colors.muted).font('Helvetica').fontSize(9).text(`${qty}${unit}`, leftX + 232, currentY, { width: 42, align: 'center' });
+        doc.text(this.formatCurrency(unitPrice), leftX + 280, currentY, { width: 74, align: 'right' });
+        doc.text(`${vatRate.toFixed(0)} %`, leftX + 360, currentY, { width: 48, align: 'right' });
+        doc.fillColor(colors.ink).text(this.formatCurrency(lineTotal), leftX + 412, currentY, { width: 71, align: 'right' });
+        doc.moveTo(leftX, currentY + 24).lineTo(rightX, currentY + 24).strokeColor(colors.border).lineWidth(0.6).stroke();
+        currentY += rowHeight;
       });
 
-      doc.moveDown();
-      doc.fontSize(12).text(`Sous-total: ${this.formatCurrency(Number(invoice.subtotal))}`, { align: 'right' });
-      doc.text(`TVA: ${this.formatCurrency(Number(invoice.totalVat))}`, { align: 'right' });
-      doc.text(`Remise: ${this.formatCurrency(Number(invoice.discount || 0))}`, { align: 'right' });
-      doc.fontSize(13).text(`Total TTC: ${this.formatCurrency(Number(invoice.total))}`, { align: 'right' });
+      const summaryTop = currentY + 22;
+      const summaryWidth = 192;
+      const summaryX = rightX - summaryWidth;
+      doc.roundedRect(summaryX, summaryTop, summaryWidth, 96, 12).fillAndStroke(colors.accentSoft, colors.border);
+      doc.fillColor(colors.muted).font('Helvetica').fontSize(10);
+      doc.text('Sous-total', summaryX + 14, summaryTop + 14, { width: 86 });
+      doc.text(this.formatCurrency(Number(invoice.subtotal)), summaryX + 94, summaryTop + 14, { width: 84, align: 'right' });
+      doc.text('TVA', summaryX + 14, summaryTop + 36, { width: 86 });
+      doc.text(this.formatCurrency(Number(invoice.totalVat)), summaryX + 94, summaryTop + 36, { width: 84, align: 'right' });
+      doc.text('Remise', summaryX + 14, summaryTop + 58, { width: 86 });
+      doc.text(this.formatCurrency(Number(invoice.discount || 0)), summaryX + 94, summaryTop + 58, { width: 84, align: 'right' });
+      doc.moveTo(summaryX + 14, summaryTop + 78).lineTo(summaryX + summaryWidth - 14, summaryTop + 78).strokeColor('#ccb79d').lineWidth(1).stroke();
+      doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(12).text('Total TTC', summaryX + 14, summaryTop + 83, { width: 86 });
+      doc.text(this.formatCurrency(Number(invoice.total)), summaryX + 94, summaryTop + 83, { width: 84, align: 'right' });
 
-      if (invoice.notes) {
-        doc.moveDown();
-        doc.fontSize(11).text(`Notes: ${invoice.notes}`);
+      let notesY = summaryTop;
+      const notesWidth = pageWidth - summaryWidth - 16;
+      if (invoice.notes || invoice.termsAndConditions || paymentDetails.length > 0) {
+        doc.roundedRect(leftX, notesY, notesWidth, 124, 12).fillAndStroke('#ffffff', colors.border);
+        let detailY = notesY + 14;
+
+        if (invoice.notes) {
+          doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(10).text('Notes', leftX + 14, detailY, { width: notesWidth - 28 });
+          detailY = doc.y + 4;
+          doc.fillColor(colors.muted).font('Helvetica').fontSize(9.5).text(String(invoice.notes), leftX + 14, detailY, { width: notesWidth - 28, height: 34 });
+          detailY = doc.y + 8;
+        }
+
+        if (invoice.termsAndConditions) {
+          doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(10).text('Conditions', leftX + 14, detailY, { width: notesWidth - 28 });
+          detailY = doc.y + 4;
+          doc.fillColor(colors.muted).font('Helvetica').fontSize(9.5).text(String(invoice.termsAndConditions), leftX + 14, detailY, { width: notesWidth - 28, height: 34 });
+          detailY = doc.y + 8;
+        }
+
+        if (paymentDetails.length > 0) {
+          doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(10).text('Coordonnees bancaires', leftX + 14, detailY, { width: notesWidth - 28 });
+          detailY = doc.y + 4;
+          doc.fillColor(colors.muted).font('Helvetica').fontSize(9.5).text(paymentDetails.join(' | '), leftX + 14, detailY, { width: notesWidth - 28 });
+        }
       }
 
-      if ((tenant as any)?.invoiceFooter) {
-        doc.moveDown(2);
-        doc.fontSize(10).fillColor('#666').text((tenant as any).invoiceFooter);
-      }
+      const footerText = (tenant as any)?.invoiceFooter || 'Merci pour votre confiance.';
+      const footerY = Math.min(doc.page.height - 70, Math.max(summaryTop + 126, notesY + 132));
+      doc.moveTo(leftX, footerY - 12).lineTo(rightX, footerY - 12).strokeColor(colors.border).lineWidth(0.8).stroke();
+      doc.fillColor(colors.muted).font('Helvetica').fontSize(9).text(footerText, leftX, footerY, { width: pageWidth, align: 'center' });
 
       doc.end();
     });

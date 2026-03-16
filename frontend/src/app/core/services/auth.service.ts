@@ -47,6 +47,20 @@ export class AuthService {
     return localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
   }
 
+  getStoredUser(): any | null {
+    const rawUser = localStorage.getItem('user') || sessionStorage.getItem('user');
+
+    if (!rawUser) {
+      return null;
+    }
+
+    try {
+      return JSON.parse(rawUser);
+    } catch {
+      return null;
+    }
+  }
+
   isAuthenticated(): boolean {
     return !!this.getAccessToken();
   }
