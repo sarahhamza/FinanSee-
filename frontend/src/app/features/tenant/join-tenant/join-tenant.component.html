@@ -8,11 +8,11 @@
       <span class="step-label">Recherche</span>
     </div>
     <div class="step-line" [class.completed]="step !== 'search'"></div>
-    <div class="step" [class.active]="step === 'found' || step === 'request'" [class.completed]="step === 'success'">
+    <div class="step" [class.active]="step === 'request'" [class.completed]="step === 'success'">
       <div class="step-circle">
         <span class="material-symbols-outlined">business</span>
       </div>
-      <span class="step-label">Vérification</span>
+      <span class="step-label">Demande</span>
     </div>
     <div class="step-line" [class.completed]="step === 'success'"></div>
     <div class="step" [class.active]="step === 'success'">
@@ -92,64 +92,7 @@
     </div>
   </div>
 
-  <!-- Step 2: Tenant Found -->
-  <div *ngIf="step === 'found' && tenantResult" class="step-card" [@fadeIn]>
-    <div class="success-header">
-      <div class="success-icon">
-        <span class="material-symbols-outlined">verified</span>
-      </div>
-      <h2>Entreprise Trouvée</h2>
-      <p>Les informations correspondent à une entreprise enregistrée</p>
-    </div>
-
-    <div class="tenant-details-card">
-      <div class="tenant-header">
-        <div class="tenant-avatar-large">
-          <span class="material-symbols-outlined">business</span>
-        </div>
-        <div>
-          <h3>{{ tenantResult.tenant.name }}</h3>
-          <p class="siret">SIRET: {{ formatSiretDisplay(tenantResult.tenant.siret || '') }}</p>
-        </div>
-      </div>
-
-      <div class="tenant-info-grid">
-        <div class="info-item" *ngIf="tenantResult.tenant.address">
-          <span class="material-symbols-outlined">location_on</span>
-          <div>
-            <strong>Adresse</strong>
-            <p>{{ tenantResult.tenant.address }}</p>
-          </div>
-        </div>
-        <div class="info-item" *ngIf="tenantResult.owner">
-          <span class="material-symbols-outlined">person</span>
-          <div>
-            <strong>Dirigeant</strong>
-            <p>{{ tenantResult.owner.firstName }} {{ tenantResult.owner.lastName }}</p>
-            <span class="badge">Business Owner</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="confirmation-text">
-      <p>Cette entreprise existe bien sur Finansee.</p>
-      <p><strong>Souhaitez-vous demander à la rejoindre ?</strong></p>
-    </div>
-
-    <div class="action-buttons">
-      <button (click)="step = 'request'" class="btn btn-primary">
-        <span class="material-symbols-outlined">send</span>
-        <span>Demander à rejoindre</span>
-      </button>
-      <button (click)="resetSearch()" class="btn btn-secondary">
-        <span class="material-symbols-outlined">arrow_back</span>
-        <span>Nouvelle recherche</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- Step 3: Create Join Request -->
+  <!-- Step 2: Create Join Request -->
   <div *ngIf="step === 'request' && tenantResult" class="step-card" [@fadeIn]>
     <div class="card-header">
       <span class="material-symbols-outlined header-icon">send</span>
@@ -223,14 +166,14 @@
         <span class="material-symbols-outlined">send</span>
         <span>{{ submitting ? 'Envoi en cours...' : 'Envoyer la demande' }}</span>
       </button>
-      <button (click)="step = 'found'" class="btn btn-secondary">
+      <button (click)="resetSearch()" class="btn btn-secondary">
         <span class="material-symbols-outlined">arrow_back</span>
         <span>Retour</span>
       </button>
     </div>
   </div>
 
-  <!-- Step 4: Success -->
+  <!-- Step 3: Success -->
   <div *ngIf="step === 'success'" class="step-card success-card" [@fadeIn]>
     <div class="success-animation">
       <div class="success-icon-large">

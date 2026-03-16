@@ -1,6 +1,7 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { RiskService } from '../../../core/services/risk.service';
 import { TenantService } from '../../../core/services/tenant.service';
 import { FinancialKPIs, RiskAlert, RiskScore, UserTenant } from '../../../core/models/tenant.models';
@@ -49,16 +50,19 @@ export class RiskAlertsComponent implements OnInit, OnDestroy {
     this.error = '';
 
     forkJoin({
-      score: this.riskService.getRiskScore(this.currentTenant.tenantId),
-      alerts: this.riskService.getAlerts(this.currentTenant.tenantId),
-      kpis: this.riskService.getKPIs(this.currentTenant.tenantId),
-      trend: this.riskService.getMonthlyTrend(this.currentTenant.tenantId)
+      score: this.riskService.getRiskScore(this.currentTenant.tenantId).pipe(catchError(() => of(null))),
+      alerts: this.riskService.getAlerts(this.currentTenant.tenantId).pipe(catchError(() => of([]))),
+      kpis: this.riskService.getKPIs(this.currentTenant.tenantId).pipe(catchError(() => of(null))),
+      trend: this.riskService.getMonthlyTrend(this.currentTenant.tenantId).pipe(catchError(() => of({ revenue: [], expenses: [] })))
     }).subscribe({
       next: ({ score, alerts, kpis, trend }) => {
         this.riskScore = score;
         this.alerts = alerts;
         this.kpis = kpis;
         this.trend = trend;
+        if (!score || !kpis) {
+          this.error = 'Certaines donnees IA n ont pas pu etre chargees, mais l analyse reste disponible.';
+        }
         this.isLoading = false;
       },
       error: () => {

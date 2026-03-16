@@ -10,6 +10,9 @@ interface InfoPageContent {
   primaryRoute: string;
   secondaryLabel: string;
   secondaryRoute: string;
+  panelTitle?: string;
+  panelItems?: string[];
+  assistantMode?: boolean;
 }
 
 @Component({
@@ -31,13 +34,31 @@ interface InfoPageContent {
 
         <div class="hero-panel">
           <div class="panel-pill">FinanSee AI</div>
-          <h2>Espace d information</h2>
+          <h2>{{ content.panelTitle || 'Espace d information' }}</h2>
           <ul>
-            <li>Navigation claire vers les vues utiles</li>
-            <li>Design harmonise avec la nouvelle palette</li>
-            <li>Boutons sans impasse dans l interface</li>
+            <li *ngFor="let item of content.panelItems || defaultPanelItems">{{ item }}</li>
           </ul>
         </div>
+      </section>
+
+      <section class="assistant-actions" *ngIf="content.assistantMode">
+        <article class="action-card">
+          <h3>Cockpit risques</h3>
+          <p>Lancer et consulter les analyses de risques financiers en temps reel.</p>
+          <button class="btn-primary" (click)="goTo('/ai/alerts')">Ouvrir cockpit IA</button>
+        </article>
+
+        <article class="action-card">
+          <h3>Anomalies factures</h3>
+          <p>Executer l analyse IA des factures et visualiser les anomalies detectees.</p>
+          <button class="btn-secondary" (click)="goTo('/invoices')">Ouvrir factures</button>
+        </article>
+
+        <article class="action-card">
+          <h3>Suivi depenses</h3>
+          <p>Surveiller les depenses inhabituelles et les signaux de derive budgetaire.</p>
+          <button class="btn-secondary" (click)="goTo('/expenses')">Ouvrir depenses</button>
+        </article>
       </section>
     </div>
   `,
@@ -159,16 +180,53 @@ interface InfoPageContent {
       line-height: 1.8;
     }
 
+    .assistant-actions {
+      margin-top: 1.5rem;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .action-card {
+      background: #fff;
+      border: 1px solid rgba(52, 48, 45, 0.12);
+      border-radius: 18px;
+      padding: 1rem;
+      box-shadow: 0 12px 24px rgba(28, 27, 25, 0.06);
+    }
+
+    .action-card h3 {
+      margin: 0 0 0.55rem;
+      font-size: 1.08rem;
+      color: #1e1b18;
+    }
+
+    .action-card p {
+      margin: 0 0 1rem;
+      color: #5f5a53;
+      line-height: 1.6;
+      font-size: 0.92rem;
+    }
+
     @media (max-width: 900px) {
       .hero-card {
         grid-template-columns: 1fr;
         padding: 1.4rem;
+      }
+
+      .assistant-actions {
+        grid-template-columns: 1fr;
       }
     }
   `]
 })
 export class InfoPageComponent implements OnInit {
   content: InfoPageContent = this.buildContent('help');
+  defaultPanelItems = [
+    'Navigation claire vers les vues utiles',
+    'Design harmonise avec la nouvelle palette',
+    'Boutons sans impasse dans l interface',
+  ];
 
   constructor(
     private route: ActivatedRoute,
@@ -243,12 +301,19 @@ export class InfoPageComponent implements OnInit {
       },
       'assistant-ia': {
         eyebrow: 'Intelligence artificielle',
-        title: 'Assistant IA bientot disponible',
-        description: 'Le point d entree est desormais fonctionnel. Vous pouvez utiliser le cockpit d alertes IA pendant la finalisation de l assistant conversationnel.',
-        primaryLabel: 'Ouvrir alertes IA',
+        title: 'Assistant IA operationnel',
+        description: 'Pilotez les analyses IA depuis un seul point: alertes de risques, anomalies de facturation et suivi des depenses sensibles.',
+        primaryLabel: 'Ouvrir cockpit IA',
         primaryRoute: '/ai/alerts',
         secondaryLabel: 'Retour tableau de bord',
-        secondaryRoute: '/dashboard'
+        secondaryRoute: '/dashboard',
+        panelTitle: 'Espace IA actif',
+        panelItems: [
+          'Analyse de risques declenchable en un clic',
+          'Anomalies factures disponibles dans le module Factures',
+          'Parcours direct vers les ecrans IA sans blocage',
+        ],
+        assistantMode: true,
       }
     };
 

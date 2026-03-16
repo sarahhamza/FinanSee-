@@ -10,14 +10,14 @@ import { AuthService } from '../../../core/services/auth.service';
   template: `
     <div class="change-password-container">
       <div class="header">
-        <h1>🔐 Modifier mon mot de passe</h1>
+        <h1>Modifier mon mot de passe</h1>
       </div>
 
       <div class="password-content">
         <form [formGroup]="passwordForm" (ngSubmit)="changePassword()">
           <!-- Security Info -->
           <div class="info-box">
-            <span class="info-icon">🛡️</span>
+            <span class="info-icon">S</span>
             <div>
               <strong>Sécurité de votre compte</strong>
               <p>Un mot de passe fort doit contenir au moins 8 caractères avec des lettres majuscules, minuscules et des chiffres.</p>
@@ -94,17 +94,17 @@ import { AuthService } from '../../../core/services/auth.service';
 
           <!-- Messages -->
           <div *ngIf="successMessage" class="alert alert-success">
-            ✅ {{ successMessage }}
+            {{ successMessage }}
           </div>
           <div *ngIf="errorMessage" class="alert alert-error">
-            ❌ {{ errorMessage }}
+            {{ errorMessage }}
           </div>
 
           <!-- Actions -->
           <div class="form-actions">
             <button type="submit" class="btn-primary" [disabled]="passwordForm.invalid || saving">
-              <span *ngIf="!saving">🔒 Changer le mot de passe</span>
-              <span *ngIf="saving">⏳ Modification en cours...</span>
+              <span *ngIf="!saving">Changer le mot de passe</span>
+              <span *ngIf="saving">Modification en cours...</span>
             </button>
           </div>
         </form>

@@ -25,6 +25,7 @@ export class MainLayoutComponent implements OnInit {
   userName = '';
   userEmail = '';
   userInitials = '';
+  userPhoto: string | null = null;
   
   pendingCount = 0;
   receivedCount = 0;
@@ -67,6 +68,7 @@ export class MainLayoutComponent implements OnInit {
     this.userName = `${user.firstName} ${user.lastName}`;
     this.userEmail = user.email;
     this.userInitials = `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`.toUpperCase();
+    this.userPhoto = localStorage.getItem('userPhoto');
   }
 
   loadTenants(): void {

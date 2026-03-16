@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
 import { Router } from '@angular/router';
-import { InvoiceService } from '../../../core/services/invoice.service';
+import { InvoiceService, InvoiceAnomalyInsight } from '../../../core/services/invoice.service';
 import { ClientService } from '../../../core/services/client.service';
 import { TenantService } from '../../../core/services/tenant.service';
 import { Client, Invoice, InvoiceStatus, UserTenant } from '../../../core/models/tenant.models';
@@ -25,6 +25,9 @@ export class InvoiceListComponent implements OnInit {
   successMessage = '';
   showForm = false;
   isQuotePage = false;
+  isAnalyzing = false;
+  anomalySummary: { anomaliesDetected: number; thresholdMultiplier: number } | null = null;
+  anomalyByInvoiceId: Record<string, InvoiceAnomalyInsight> = {};
 
   filters = this.fb.group({
     status: [''],
@@ -85,6 +88,7 @@ export class InvoiceListComponent implements OnInit {
         next: (response) => {
           this.successMessage = '';
           this.invoices = response.invoices;
+          this.loadAnomalies();
         },
         error: () => {
           this.error = 'Impossible de charger les factures';
@@ -94,6 +98,52 @@ export class InvoiceListComponent implements OnInit {
     this.invoiceService.getStats(this.currentTenant.tenantId).subscribe({
       next: (stats) => (this.stats = stats)
     });
+  }
+
+  loadAnomalies(): void {
+    if (!this.currentTenant) return;
+
+    this.invoiceService
+      .getAnomalies(this.currentTenant.tenantId, { limit: 200 })
+      .subscribe({
+        next: (response) => {
+          this.anomalySummary = {
+            anomaliesDetected: response.summary?.anomaliesDetected || 0,
+            thresholdMultiplier: response.summary?.thresholdMultiplier || 2.5,
+          };
+
+          this.anomalyByInvoiceId = (response.anomalies || []).reduce((acc, anomaly) => {
+            acc[anomaly.invoiceId] = anomaly;
+            return acc;
+          }, {} as Record<string, InvoiceAnomalyInsight>);
+        },
+        error: () => {
+          this.anomalySummary = null;
+          this.anomalyByInvoiceId = {};
+        }
+      });
+  }
+
+  runAiAnomalyAnalysis(): void {
+    if (!this.currentTenant || this.isAnalyzing) return;
+
+    this.isAnalyzing = true;
+    this.invoiceService
+      .runAnomalyAnalysis(this.currentTenant.tenantId)
+      .pipe(finalize(() => (this.isAnalyzing = false)))
+      .subscribe({
+        next: (response) => {
+          const detected = response.summary?.anomaliesDetected || 0;
+          const created = response.alertsCreated || 0;
+          this.error = '';
+          this.successMessage = `Analyse IA terminee: ${detected} anomalies detectees, ${created} nouvelles alertes creees.`;
+          this.loadAnomalies();
+        },
+        error: () => {
+          this.error = 'Analyse IA des anomalies impossible';
+          this.successMessage = '';
+        }
+      });
   }
 
   createInvoice(): void {

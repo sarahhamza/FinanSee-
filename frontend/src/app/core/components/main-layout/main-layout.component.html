@@ -51,7 +51,8 @@
     <div class="sidebar-footer">
       <div class="user-profile" (click)="toggleUserMenu()">
         <div class="user-avatar">
-          <span>{{ userInitials }}</span>
+          <img *ngIf="userPhoto" [src]="userPhoto" alt="Photo de profil" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />
+          <span *ngIf="!userPhoto">{{ userInitials }}</span>
         </div>
         <div *ngIf="!isSidebarCollapsed" class="user-info">
           <div class="user-name">{{ userName }}</div>

@@ -65,6 +65,10 @@
   background: linear-gradient(180deg, #fff7d9, #fff);
 }
 
+.stat-card.danger-soft {
+  background: linear-gradient(180deg, #ffeceb, #fff);
+}
+
 .panel {
   padding: 1.5rem;
 }
@@ -133,6 +137,34 @@ th {
 .status.partial {
   background: #fff8e8;
   color: #8a5a00;
+}
+
+.anomaly-chip {
+  display: inline-flex;
+  margin-top: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.anomaly-chip.medium {
+  background: #fff8e8;
+  color: #8a5a00;
+  border-color: #f5ddb0;
+}
+
+.anomaly-chip.high {
+  background: #ffe9dc;
+  color: #a84300;
+  border-color: #ffc8a8;
+}
+
+.anomaly-chip.critical {
+  background: #ffe2e2;
+  color: #a01010;
+  border-color: #ffb5b5;
 }
 
 input,

@@ -10,23 +10,36 @@ import { AuthService } from '../../../core/services/auth.service';
   template: `
     <div class="edit-profile-container">
       <div class="header">
-        <h1>👤 Modifier mon profil</h1>
+        <h1>Modifier mon profil</h1>
       </div>
 
       <div class="profile-content">
         <form [formGroup]="profileForm" (ngSubmit)="saveProfile()">
           <!-- Avatar Section -->
           <div class="avatar-section">
-            <div class="avatar-large">{{ userInitials }}</div>
+            <div class="avatar-wrapper">
+              <div class="avatar-large">
+                <img *ngIf="photoPreview" [src]="photoPreview" alt="Photo de profil" class="avatar-photo" />
+                <span *ngIf="!photoPreview">{{ userInitials }}</span>
+              </div>
+              <button type="button" class="avatar-upload-btn" (click)="photoInput.click()" title="Changer la photo">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                  <circle cx="12" cy="13" r="4"/>
+                </svg>
+              </button>
+              <input #photoInput type="file" accept="image/*" style="display:none" (change)="onPhotoSelected($event)" />
+            </div>
             <div class="avatar-info">
               <h3>{{ currentUser?.firstName }} {{ currentUser?.lastName }}</h3>
               <p class="email">{{ currentUser?.email }}</p>
+              <p class="photo-hint">Cliquez sur l'icône appareil photo pour changer votre photo</p>
             </div>
           </div>
 
           <!-- Personal Information -->
           <div class="form-section">
-            <h2>📝 Informations personnelles</h2>
+            <h2>Informations personnelles</h2>
             
             <div class="form-row">
               <div class="form-group">
@@ -85,17 +98,17 @@ import { AuthService } from '../../../core/services/auth.service';
 
           <!-- Messages -->
           <div *ngIf="successMessage" class="alert alert-success">
-            ✅ {{ successMessage }}
+            {{ successMessage }}
           </div>
           <div *ngIf="errorMessage" class="alert alert-error">
-            ❌ {{ errorMessage }}
+            {{ errorMessage }}
           </div>
 
           <!-- Actions -->
           <div class="form-actions">
             <button type="submit" class="btn-primary" [disabled]="profileForm.invalid || saving">
-              <span *ngIf="!saving">💾 Enregistrer les modifications</span>
-              <span *ngIf="saving">⏳ Enregistrement...</span>
+              <span *ngIf="!saving">Enregistrer les modifications</span>
+              <span *ngIf="saving">Enregistrement...</span>
             </button>
           </div>
         </form>
@@ -134,6 +147,11 @@ import { AuthService } from '../../../core/services/auth.service';
       margin-bottom: 2rem;
     }
 
+    .avatar-wrapper {
+      position: relative;
+      flex-shrink: 0;
+    }
+
     .avatar-large {
       width: 100px;
       height: 100px;
@@ -145,7 +163,35 @@ import { AuthService } from '../../../core/services/auth.service';
       justify-content: center;
       font-weight: 700;
       font-size: 2.5rem;
-      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .avatar-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .avatar-upload-btn {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #667eea;
+      color: white;
+      border: 2px solid white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      transition: background 0.2s;
+    }
+
+    .avatar-upload-btn:hover {
+      background: #764ba2;
     }
 
     .avatar-info h3 {
@@ -156,6 +202,12 @@ import { AuthService } from '../../../core/services/auth.service';
 
     .email {
       color: #666;
+      margin: 0 0 0.25rem 0;
+    }
+
+    .photo-hint {
+      color: #999;
+      font-size: 0.8rem;
       margin: 0;
     }
 
@@ -282,6 +334,7 @@ export class EditProfileComponent implements OnInit {
   saving = false;
   successMessage = '';
   errorMessage = '';
+  photoPreview: string | null = null;
 
   constructor(
     private fb: FormBuilder,
@@ -299,12 +352,28 @@ export class EditProfileComponent implements OnInit {
     this.loadUserProfile();
   }
 
+  onPhotoSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files?.length) return;
+    const file = input.files[0];
+    if (!file.type.startsWith('image/')) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const base64 = reader.result as string;
+      this.photoPreview = base64;
+      localStorage.setItem('userPhoto', base64);
+    };
+    reader.readAsDataURL(file);
+  }
+
   loadUserProfile(): void {
     // Get user from localStorage
     const user = JSON.parse(localStorage.getItem('user') || '{}');
     this.currentUser = user;
     
     this.userInitials = `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`.toUpperCase();
+    this.photoPreview = localStorage.getItem('userPhoto');
     
     // Populate form
     this.profileForm.patchValue({

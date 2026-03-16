@@ -9,7 +9,7 @@
       </p>
       <p class="last-analysis" *ngIf="lastAnalysisTime">Dernière analyse aujourd'hui à {{ lastAnalysisTime }}</p>
     </div>
-    <button class="btn-primary analysis-btn" (click)="runAnalysis()" [disabled]="isAnalyzing || isLoading">
+    <button class="btn-primary analysis-btn" (click)="runAnalysis()" [disabled]="isAnalyzing">
       <span class="spinner" *ngIf="isAnalyzing"></span>
       {{ isAnalyzing ? 'Analyse en cours…' : 'Lancer une analyse IA' }}
     </button>

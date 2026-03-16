@@ -29,9 +29,30 @@ export interface CreateInvoiceData {
   documentType?: 'invoice' | 'quote';
 }
 
+export interface InvoiceAnomalyInsight {
+  invoiceId: string;
+  invoiceNumber: string;
+  clientId: string;
+  clientName: string;
+  issueDate: string;
+  dueDate: string;
+  total: number;
+  historicalAverage: number;
+  ratio: number;
+  thresholdMultiplier: number;
+  severity: 'medium' | 'high' | 'critical';
+  sampleSize: number;
+}
+
 export class InvoiceService {
   private static formatCurrency(value: number): string {
     return `${value.toFixed(2)} EUR`;
+  }
+
+  private static getAnomalySeverity(ratio: number, thresholdMultiplier: number): 'medium' | 'high' | 'critical' {
+    if (ratio >= thresholdMultiplier * 1.75) return 'critical';
+    if (ratio >= thresholdMultiplier * 1.35) return 'high';
+    return 'medium';
   }
 
   static async generateInvoiceNumber(tenantId: string, t?: Transaction, documentType: 'invoice' | 'quote' = 'invoice'): Promise<string> {
@@ -324,6 +345,152 @@ export class InvoiceService {
       { replacements: { tenantId }, type: 'SELECT' as any }
     );
     return stats;
+  }
+
+  static async getAnomalyInsights(
+    tenantId: string,
+    userId: string,
+    options?: {
+      thresholdMultiplier?: number;
+      minHistory?: number;
+      lookbackInvoices?: number;
+      limit?: number;
+    }
+  ) {
+    await TenantAccessService.requirePermission(userId, tenantId, ['manage_invoices', 'view_financial', 'view_reports', 'view_all']);
+
+    const thresholdMultiplier = options?.thresholdMultiplier && options.thresholdMultiplier > 0 ? options.thresholdMultiplier : 2.5;
+    const minHistory = options?.minHistory && options.minHistory > 0 ? Math.floor(options.minHistory) : 3;
+    const lookbackInvoices = options?.lookbackInvoices && options.lookbackInvoices > 0 ? Math.floor(options.lookbackInvoices) : 12;
+    const limit = options?.limit && options.limit > 0 ? Math.floor(options.limit) : 100;
+
+    const invoices = await Invoice.findAll({
+      where: { tenantId, status: { [Op.ne]: 'cancelled' } },
+      include: [{ model: Client, as: 'client', attributes: ['id', 'name'] }],
+      order: [
+        ['clientId', 'ASC'],
+        ['issueDate', 'ASC'],
+      ],
+    });
+
+    const byClient = new Map<string, any[]>();
+    for (const invoice of invoices as any[]) {
+      const key = String(invoice.clientId);
+      const bucket = byClient.get(key) || [];
+      bucket.push(invoice);
+      byClient.set(key, bucket);
+    }
+
+    const anomalies: InvoiceAnomalyInsight[] = [];
+    for (const clientInvoices of byClient.values()) {
+      for (let i = 0; i < clientInvoices.length; i += 1) {
+        const current = clientInvoices[i];
+        const start = Math.max(0, i - lookbackInvoices);
+        const history = clientInvoices.slice(start, i);
+        if (history.length < minHistory) continue;
+
+        const historyTotals = history
+          .map((item: any) => Number(item.total || 0))
+          .filter((amount: number) => amount > 0);
+
+        if (historyTotals.length < minHistory) continue;
+
+        const historicalAverage = historyTotals.reduce((sum: number, amount: number) => sum + amount, 0) / historyTotals.length;
+        const total = Number(current.total || 0);
+        if (historicalAverage <= 0 || total <= 0) continue;
+
+        const ratio = total / historicalAverage;
+        if (ratio < thresholdMultiplier) continue;
+
+        anomalies.push({
+          invoiceId: String(current.id),
+          invoiceNumber: String(current.invoiceNumber),
+          clientId: String(current.clientId),
+          clientName: String(current.client?.name || 'Client'),
+          issueDate: String(current.issueDate),
+          dueDate: String(current.dueDate),
+          total,
+          historicalAverage: Number(historicalAverage.toFixed(2)),
+          ratio: Number(ratio.toFixed(2)),
+          thresholdMultiplier,
+          severity: this.getAnomalySeverity(ratio, thresholdMultiplier),
+          sampleSize: historyTotals.length,
+        });
+      }
+    }
+
+    anomalies.sort((a, b) => b.ratio - a.ratio);
+
+    return {
+      summary: {
+        scannedInvoices: invoices.length,
+        clientsConsidered: byClient.size,
+        anomaliesDetected: anomalies.length,
+        thresholdMultiplier,
+        minHistory,
+        lookbackInvoices,
+      },
+      anomalies: anomalies.slice(0, limit),
+    };
+  }
+
+  static async runInvoiceAnomalyAnalysis(
+    tenantId: string,
+    userId: string,
+    options?: {
+      thresholdMultiplier?: number;
+      minHistory?: number;
+      lookbackInvoices?: number;
+    }
+  ) {
+    const analysis = await this.getAnomalyInsights(tenantId, userId, {
+      thresholdMultiplier: options?.thresholdMultiplier,
+      minHistory: options?.minHistory,
+      lookbackInvoices: options?.lookbackInvoices,
+      limit: 500,
+    });
+
+    let alertsCreated = 0;
+    for (const anomaly of analysis.anomalies) {
+      const existing = await RiskAlert.findOne({
+        where: {
+          tenantId,
+          type: 'INVOICE_ANOMALY',
+          entityId: anomaly.invoiceId,
+          isDismissed: false,
+        },
+      });
+
+      if (existing) continue;
+
+      await RiskAlert.create({
+        tenantId,
+        type: 'INVOICE_ANOMALY',
+        severity: anomaly.severity,
+        title: 'Anomalie facture detectee (IA)',
+        message: `Facture ${anomaly.invoiceNumber}: ${this.formatCurrency(anomaly.total)} vs moyenne ${this.formatCurrency(anomaly.historicalAverage)} (${anomaly.ratio.toFixed(2)}x).`,
+        entityType: 'invoice',
+        entityId: anomaly.invoiceId,
+        metadata: {
+          source: 'invoice-anomaly-analysis',
+          thresholdMultiplier: anomaly.thresholdMultiplier,
+          historicalAverage: anomaly.historicalAverage,
+          invoiceTotal: anomaly.total,
+          ratio: anomaly.ratio,
+          sampleSize: anomaly.sampleSize,
+          clientId: anomaly.clientId,
+          clientName: anomaly.clientName,
+        },
+      });
+
+      alertsCreated += 1;
+    }
+
+    return {
+      ...analysis,
+      alertsCreated,
+      alertsSkipped: analysis.anomalies.length - alertsCreated,
+    };
   }
 
   static async generatePdfBuffer(id: string, tenantId: string, userId: string): Promise<Buffer> {

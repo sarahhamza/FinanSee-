@@ -3,6 +3,51 @@ import { InvoiceService } from '../services/invoice.service';
 import { InvoiceStatus } from '../models/invoice.model';
 
 export class InvoiceController {
+  static async getAnomalies(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
+    try {
+      const userId = req.user?.userId;
+      const { tenantId } = req.query;
+      if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+      if (!tenantId) return res.status(400).json({ error: 'Missing tenantId' });
+
+      const analysis = await InvoiceService.getAnomalyInsights(tenantId as string, userId, {
+        thresholdMultiplier: req.query.thresholdMultiplier ? Number(req.query.thresholdMultiplier) : undefined,
+        minHistory: req.query.minHistory ? Number(req.query.minHistory) : undefined,
+        lookbackInvoices: req.query.lookbackInvoices ? Number(req.query.lookbackInvoices) : undefined,
+        limit: req.query.limit ? Number(req.query.limit) : undefined,
+      });
+
+      return res.json(analysis);
+    } catch (error) {
+      if ((error as Error).message === 'Access denied' || (error as Error).message === 'Insufficient permissions') {
+        return res.status(403).json({ error: (error as Error).message });
+      }
+      return next(error);
+    }
+  }
+
+  static async runAnomalyAnalysis(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
+    try {
+      const userId = req.user?.userId;
+      const { tenantId, thresholdMultiplier, minHistory, lookbackInvoices } = req.body;
+      if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+      if (!tenantId) return res.status(400).json({ error: 'Missing tenantId' });
+
+      const result = await InvoiceService.runInvoiceAnomalyAnalysis(tenantId, userId, {
+        thresholdMultiplier: thresholdMultiplier ? Number(thresholdMultiplier) : undefined,
+        minHistory: minHistory ? Number(minHistory) : undefined,
+        lookbackInvoices: lookbackInvoices ? Number(lookbackInvoices) : undefined,
+      });
+
+      return res.json(result);
+    } catch (error) {
+      if ((error as Error).message === 'Access denied' || (error as Error).message === 'Insufficient permissions') {
+        return res.status(403).json({ error: (error as Error).message });
+      }
+      return next(error);
+    }
+  }
+
   static async getAll(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
     try {
       const userId = req.user?.userId;

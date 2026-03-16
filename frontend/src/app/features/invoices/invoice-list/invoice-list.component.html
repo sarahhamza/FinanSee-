@@ -15,6 +15,7 @@
     <article class="stat-card accent"><span>CA total</span><strong>{{ formatCurrency(stats.total_amount) }}</strong></article>
     <article class="stat-card"><span>Encours</span><strong>{{ formatCurrency(stats.receivable_amount) }}</strong></article>
     <article class="stat-card warning"><span>Retards</span><strong>{{ formatCurrency(stats.overdue_amount) }}</strong></article>
+    <article class="stat-card danger-soft"><span>Anomalies IA</span><strong>{{ anomalySummary?.anomaliesDetected || 0 }}</strong></article>
   </section>
 
   <section class="panel">
@@ -32,6 +33,9 @@
           <option value="">Tous clients</option>
           <option *ngFor="let client of clients" [value]="client.id">{{ client.name }}</option>
         </select>
+        <button class="btn-secondary" type="button" (click)="runAiAnomalyAnalysis()" [disabled]="isAnalyzing">
+          {{ isAnalyzing ? 'Analyse IA...' : 'Analyser anomalies IA' }}
+        </button>
         <button class="btn-secondary" type="submit">Filtrer</button>
       </form>
     </div>
@@ -55,6 +59,13 @@
             <td>
               <strong>{{ invoice.invoiceNumber }}</strong>
               <div class="subline">{{ invoice.issueDate | date:'dd/MM/yyyy' }}</div>
+              <div
+                class="anomaly-chip"
+                *ngIf="anomalyByInvoiceId[invoice.id] as anomaly"
+                [ngClass]="anomaly.severity"
+              >
+                IA {{ anomaly.severity }} · {{ anomaly.ratio | number:'1.1-2' }}x moyenne
+              </div>
             </td>
             <td>{{ invoice.client?.name || 'Client' }}</td>
             <td>{{ invoice.dueDate | date:'dd/MM/yyyy' }}</td>

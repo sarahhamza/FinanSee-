@@ -35,13 +35,14 @@ export const routes: Routes = [
     loadComponent: () => import('./core/components/access-denied/access-denied.component').then(m => m.AccessDeniedComponent)
   },
   {
-    path: 'info/:topic',
-    loadComponent: () => import('./features/info/info-page.component').then(m => m.InfoPageComponent)
-  },
-  {
     path: '',
     component: MainLayoutComponent,
     children: [
+      {
+        path: 'info/:topic',
+        loadComponent: () => import('./features/info/info-page.component').then(m => m.InfoPageComponent),
+        canActivate: [authGuard]
+      },
       {
         path: 'home',
         loadComponent: () => import('./features/home/home.component').then(m => m.HomeComponent),
@@ -128,18 +129,12 @@ export const routes: Routes = [
       {
         path: 'tenant/create',
         loadComponent: () => import('./features/tenant/create-tenant/create-tenant.component').then(m => m.CreateTenantComponent),
-        canActivate: [authGuard, rolePermissionGuard],
-        data: {
-          requiredPermission: 'canCreateCompany'
-        }
+        canActivate: [authGuard]
       },
       {
         path: 'tenant/join',
         loadComponent: () => import('./features/tenant/join-tenant/join-tenant.component').then(m => m.JoinTenantComponent),
-        canActivate: [authGuard, rolePermissionGuard],
-        data: {
-          requiredPermission: 'canJoinCompany'
-        }
+        canActivate: [authGuard]
       },
       {
         path: 'tenant/my-requests',

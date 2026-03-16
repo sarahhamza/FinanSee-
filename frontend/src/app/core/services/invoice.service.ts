@@ -4,6 +4,35 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Invoice, InvoiceStatus } from '../models/tenant.models';
 
+export interface InvoiceAnomalyInsight {
+  invoiceId: string;
+  invoiceNumber: string;
+  clientId: string;
+  clientName: string;
+  issueDate: string;
+  dueDate: string;
+  total: number;
+  historicalAverage: number;
+  ratio: number;
+  thresholdMultiplier: number;
+  severity: 'medium' | 'high' | 'critical';
+  sampleSize: number;
+}
+
+export interface InvoiceAnomaliesResponse {
+  summary: {
+    scannedInvoices: number;
+    clientsConsidered: number;
+    anomaliesDetected: number;
+    thresholdMultiplier: number;
+    minHistory: number;
+    lookbackInvoices: number;
+  };
+  anomalies: InvoiceAnomalyInsight[];
+  alertsCreated?: number;
+  alertsSkipped?: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class InvoiceService {
   private apiUrl = `${environment.apiUrl}/invoices`;
@@ -42,6 +71,28 @@ export class InvoiceService {
 
   getStats(tenantId: string): Observable<any> {
     return this.http.get<any>(`${this.apiUrl}/stats`, { params: { tenantId } });
+  }
+
+  getAnomalies(
+    tenantId: string,
+    options?: { thresholdMultiplier?: number; minHistory?: number; lookbackInvoices?: number; limit?: number }
+  ): Observable<InvoiceAnomaliesResponse> {
+    let params = new HttpParams().set('tenantId', tenantId);
+    if (options?.thresholdMultiplier) params = params.set('thresholdMultiplier', String(options.thresholdMultiplier));
+    if (options?.minHistory) params = params.set('minHistory', String(options.minHistory));
+    if (options?.lookbackInvoices) params = params.set('lookbackInvoices', String(options.lookbackInvoices));
+    if (options?.limit) params = params.set('limit', String(options.limit));
+    return this.http.get<InvoiceAnomaliesResponse>(`${this.apiUrl}/anomalies`, { params });
+  }
+
+  runAnomalyAnalysis(
+    tenantId: string,
+    options?: { thresholdMultiplier?: number; minHistory?: number; lookbackInvoices?: number }
+  ): Observable<InvoiceAnomaliesResponse> {
+    return this.http.post<InvoiceAnomaliesResponse>(`${this.apiUrl}/anomalies/run`, {
+      tenantId,
+      ...options,
+    });
   }
 
   downloadPdf(id: string, tenantId: string): Observable<Blob> {

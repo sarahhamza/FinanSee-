@@ -13,7 +13,7 @@ import { SearchTenantResult, Role } from '../../../core/models/tenant.models';
   styleUrls: ['./join-tenant.component.scss']
 })
 export class JoinTenantComponent implements OnInit {
-  step: 'search' | 'found' | 'request' | 'success' = 'search';
+  step: 'search' | 'request' | 'success' = 'search';
   siret: string = '';
   searching: boolean = false;
   submitting: boolean = false;
@@ -83,16 +83,33 @@ export class JoinTenantComponent implements OnInit {
       return;
     }
 
+    console.log('🔍 Recherche entreprise avec SIRET:', cleanedSiret);
+
     this.tenantService.searchTenantBySiret(cleanedSiret).subscribe({
       next: (result) => {
+        console.log('✅ Entreprise trouvée:', result);
         this.tenantResult = result;
-        this.step = 'found';
+        this.step = 'request';
         this.searching = false;
       },
       error: (error) => {
-        this.errorTitle = 'AUCUNE ENTREPRISE TROUVÉE';
-        this.errorMessage = 'Aucune entreprise n\'est enregistrée avec ce matricule.';
+        console.error('❌ Erreur recherche:', error);
         this.searching = false;
+        
+        // Diagnostic précis de l'erreur
+        if (error.status === 404) {
+          this.errorTitle = 'ENTREPRISE NON TROUVÉE';
+          this.errorMessage = `Aucune entreprise n'est enregistrée avec le SIRET: ${cleanedSiret}`;
+        } else if (error.status === 401 || error.status === 403) {
+          this.errorTitle = 'ACCÈS REFUSÉ';
+          this.errorMessage = 'Vous devez être connecté pour effectuer une recherche.';
+        } else if (error.status === 0) {
+          this.errorTitle = 'ERREUR DE CONNEXION';
+          this.errorMessage = 'Impossible de se connecter au serveur (localhost:3000). Vérifiez que le backend est en cours d\'exécution.';
+        } else {
+          this.errorTitle = 'ERREUR DE RECHERCHE';
+          this.errorMessage = error.error?.error || error.statusText || 'Une erreur est survenue lors de la recherche.';
+        }
       }
     });
   }
@@ -159,3 +176,4 @@ export class JoinTenantComponent implements OnInit {
     this.router.navigate(['/home']);
   }
 }
+
