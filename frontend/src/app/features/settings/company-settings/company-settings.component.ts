@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TenantService } from '../../../core/services/tenant.service';
-import { CompanyService, TenantProfile } from '../../../core/services/company.service';
+import { CompanyService, TaxRate, TenantProfile } from '../../../core/services/company.service';
 import { UserTenant } from '../../../core/models/tenant.models';
 
 @Component({
@@ -139,11 +139,58 @@ import { UserTenant } from '../../../core/models/tenant.models';
         <div *ngIf="activeTab === 'tax'" class="tab-content">
           <h2>Configuration des taxes</h2>
           <p class="tab-description">Gérez les différents taux de TVA applicables</p>
-          
-          <!-- Placeholder for tax rates component -->
-          <div class="placeholder-component">
-            <p>⚠️ Composant de gestion des taux de taxe à implémenter</p>
-            <p>Fonctionnalités: Ajouter, modifier, supprimer des taux de TVA</p>
+
+          <form [formGroup]="taxForm" (ngSubmit)="saveTaxRate()" class="tax-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Nom du taux</label>
+                <input type="text" formControlName="name" placeholder="Ex: TVA normale" />
+              </div>
+              <div class="form-group">
+                <label>Taux (%)</label>
+                <input type="number" formControlName="rate" min="0" max="100" step="0.01" />
+              </div>
+            </div>
+
+            <label class="checkbox-row">
+              <input type="checkbox" formControlName="isDefault" />
+              <span>Définir comme taux par défaut</span>
+            </label>
+
+            <div class="form-actions">
+              <button type="button" class="btn-secondary" *ngIf="editingTaxRateId" (click)="cancelTaxEdit()">
+                Annuler
+              </button>
+              <button type="submit" class="btn-primary" [disabled]="taxForm.invalid || saving">
+                {{ saving ? 'Enregistrement...' : (editingTaxRateId ? 'Mettre à jour' : 'Ajouter') }}
+              </button>
+            </div>
+          </form>
+
+          <div class="tax-list" *ngIf="taxRates.length > 0; else emptyTaxRates">
+            <div class="tax-row" *ngFor="let taxRate of taxRates">
+              <div>
+                <p class="tax-name">
+                  {{ taxRate.name }}
+                  <span class="default-badge" *ngIf="taxRate.isDefault">Défaut</span>
+                </p>
+                <p class="tax-rate-value">{{ taxRate.rate }}%</p>
+              </div>
+              <div class="tax-actions">
+                <button type="button" class="btn-inline" (click)="startEditTaxRate(taxRate)">Modifier</button>
+                <button type="button" class="btn-inline danger" (click)="deleteTaxRate(taxRate)">Supprimer</button>
+              </div>
+            </div>
+          </div>
+
+          <ng-template #emptyTaxRates>
+            <div class="empty-state" *ngIf="!taxLoading">
+              Aucun taux configuré pour le moment.
+            </div>
+          </ng-template>
+
+          <div class="empty-state" *ngIf="taxLoading">
+            Chargement des taux en cours...
           </div>
         </div>
 
@@ -331,10 +378,99 @@ import { UserTenant } from '../../../core/models/tenant.models';
       color: #721c24;
     }
 
-    .placeholder-component {
-      background: #fff3cd;
-      border: 2px dashed #ffc107;
-      padding: 2rem;
+    .tax-form {
+      background: #f9fafb;
+      border: 1px solid #eceff3;
+      border-radius: 10px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.25rem;
+      color: #374151;
+      font-size: 0.95rem;
+    }
+
+    .checkbox-row input {
+      width: auto;
+    }
+
+    .tax-list {
+      display: grid;
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    .tax-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid #eceff3;
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      background: #fff;
+    }
+
+    .tax-name {
+      margin: 0;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .tax-rate-value {
+      margin: 0.2rem 0 0;
+      color: #6b7280;
+      font-size: 0.95rem;
+    }
+
+    .default-badge {
+      background: #e6f4ea;
+      color: #1f7a3e;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      padding: 0.1rem 0.55rem;
+      font-weight: 600;
+    }
+
+    .tax-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .btn-inline {
+      border: 1px solid #d7dbe0;
+      background: #fff;
+      border-radius: 8px;
+      padding: 0.35rem 0.75rem;
+      cursor: pointer;
+    }
+
+    .btn-inline.danger {
+      border-color: #efb7bd;
+      color: #b4232f;
+    }
+
+    .btn-secondary {
+      padding: 0.75rem 1rem;
+      border: 1px solid #d7dbe0;
+      background: #fff;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-right: 0.5rem;
+    }
+
+    .empty-state {
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      color: #475569;
+      padding: 1rem;
       border-radius: 8px;
       text-align: center;
     }
@@ -347,6 +483,10 @@ export class CompanySettingsComponent implements OnInit {
   profileForm: FormGroup;
   invoiceForm: FormGroup;
   bankingForm: FormGroup;
+  taxForm: FormGroup;
+  taxRates: TaxRate[] = [];
+  editingTaxRateId: string | null = null;
+  taxLoading = false;
 
   saving = false;
   successMessage = '';
@@ -379,6 +519,12 @@ export class CompanySettingsComponent implements OnInit {
       bankIban: [''],
       bankBic: [''],
     });
+
+    this.taxForm = this.fb.group({
+      name: ['', Validators.required],
+      rate: [20, [Validators.required, Validators.min(0), Validators.max(100)]],
+      isDefault: [false],
+    });
   }
 
   ngOnInit(): void {
@@ -386,6 +532,7 @@ export class CompanySettingsComponent implements OnInit {
       this.currentTenant = tenant;
       if (tenant) {
         this.loadTenantData(tenant.tenantId);
+        this.loadTaxRates(tenant.tenantId);
       }
     });
   }
@@ -495,5 +642,97 @@ export class CompanySettingsComponent implements OnInit {
   clearMessages(): void {
     this.successMessage = '';
     this.errorMessage = '';
+  }
+
+  async loadTaxRates(tenantId: string): Promise<void> {
+    this.taxLoading = true;
+    try {
+      this.taxRates = await this.companyService.getTaxRates(tenantId).toPromise() || [];
+    } catch (error) {
+      console.error('Error loading tax rates:', error);
+      this.errorMessage = 'Erreur lors du chargement des taux de taxe';
+    } finally {
+      this.taxLoading = false;
+    }
+  }
+
+  startEditTaxRate(taxRate: TaxRate): void {
+    this.editingTaxRateId = taxRate.id || null;
+    this.taxForm.patchValue({
+      name: taxRate.name,
+      rate: taxRate.rate,
+      isDefault: taxRate.isDefault,
+    });
+  }
+
+  cancelTaxEdit(): void {
+    this.editingTaxRateId = null;
+    this.taxForm.reset({
+      name: '',
+      rate: 20,
+      isDefault: false,
+    });
+  }
+
+  async saveTaxRate(): Promise<void> {
+    if (this.taxForm.invalid || !this.currentTenant) {
+      return;
+    }
+
+    this.saving = true;
+    this.clearMessages();
+
+    const tenantId = this.currentTenant.tenantId;
+    const payload = {
+      tenantId,
+      name: this.taxForm.value.name,
+      rate: Number(this.taxForm.value.rate),
+      isDefault: Boolean(this.taxForm.value.isDefault),
+    };
+
+    try {
+      if (this.editingTaxRateId) {
+        await this.companyService.updateTaxRate(this.editingTaxRateId, tenantId, payload).toPromise();
+        this.successMessage = 'Taux de taxe mis à jour';
+      } else {
+        await this.companyService.createTaxRate(payload).toPromise();
+        this.successMessage = 'Taux de taxe ajouté';
+      }
+
+      await this.loadTaxRates(tenantId);
+      this.cancelTaxEdit();
+      setTimeout(() => this.clearMessages(), 3000);
+    } catch (error: any) {
+      this.errorMessage = error?.error?.error || 'Erreur lors de l\'enregistrement du taux de taxe';
+      console.error(error);
+    } finally {
+      this.saving = false;
+    }
+  }
+
+  async deleteTaxRate(taxRate: TaxRate): Promise<void> {
+    if (!this.currentTenant || !taxRate.id) {
+      return;
+    }
+
+    const confirmed = window.confirm(`Supprimer le taux "${taxRate.name}" ?`);
+    if (!confirmed) {
+      return;
+    }
+
+    this.saving = true;
+    this.clearMessages();
+
+    try {
+      await this.companyService.deleteTaxRate(taxRate.id, this.currentTenant.tenantId).toPromise();
+      this.successMessage = 'Taux de taxe supprimé';
+      await this.loadTaxRates(this.currentTenant.tenantId);
+      setTimeout(() => this.clearMessages(), 3000);
+    } catch (error: any) {
+      this.errorMessage = error?.error?.error || 'Erreur lors de la suppression du taux de taxe';
+      console.error(error);
+    } finally {
+      this.saving = false;
+    }
   }
 }

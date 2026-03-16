@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 const JWT_SECRET = process.env.JWT_SECRET || 'sarah123';
 const JWT_ACCESS_EXPIRATION = process.env.JWT_ACCESS_EXPIRATION || '24h';
 const JWT_REFRESH_EXPIRATION = process.env.JWT_REFRESH_EXPIRATION || '30d';
+const JWT_REMEMBER_ME_EXPIRATION = process.env.JWT_REMEMBER_ME_EXPIRATION || JWT_REFRESH_EXPIRATION;
 
 export interface JwtPayload {
   userId: string;
@@ -11,9 +12,11 @@ export interface JwtPayload {
   role?: string;
 }
 
-export const generateAccessToken = (payload: JwtPayload): string => {
+export const generateAccessToken = (payload: JwtPayload, rememberMe = false): string => {
+  const expiresIn = rememberMe ? JWT_REMEMBER_ME_EXPIRATION : JWT_ACCESS_EXPIRATION;
+
   return jwt.sign(payload, JWT_SECRET, {
-    expiresIn: JWT_ACCESS_EXPIRATION as string,
+    expiresIn: expiresIn as string,
   } as any);
 };
 

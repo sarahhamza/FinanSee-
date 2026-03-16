@@ -71,14 +71,20 @@ export interface TenantInvitation {
 }
 
 export interface CreateInvitationResponse {
+  userId?: string;
   invitationId: string;
   email: string;
+  firstName?: string;
+  lastName?: string;
   tenantName: string;
   roleName: string;
   expiresAt: Date;
   emailSent: boolean;
   warning?: string;
   invitationUrl?: string;
+  accountCreated?: boolean;
+  loginUrl?: string;
+  message?: string;
 }
 
 @Injectable({
@@ -175,9 +181,11 @@ export class CompanyService {
   }
 
   // US-006: Create invitation
-  createInvitation(email: string, tenantId: string, roleId: string): Observable<CreateInvitationResponse> {
-    return this.http.post<CreateInvitationResponse>(`${this.apiUrl}/invitations`, {
+  createInvitation(email: string, firstName: string, lastName: string, tenantId: string, roleId: string): Observable<CreateInvitationResponse> {
+    return this.http.post<CreateInvitationResponse>(`${this.apiUrl}/invitations/invite-member`, {
       email,
+      firstName,
+      lastName,
       tenantId,
       roleId
     });

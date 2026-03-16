@@ -20,9 +20,9 @@ export class AuthService {
     return this.http.get(`${this.apiUrl}/verify-email/${token}`);
   }
 
-  login(email: string, password: string): Observable<any> {
+  login(email: string, password: string, rememberMe = false): Observable<any> {
     // US-002 : À implémenter
-    return this.http.post(`${this.apiUrl}/login`, { email, password });
+    return this.http.post(`${this.apiUrl}/login`, { email, password, rememberMe });
   }
 
   forgotPassword(email: string): Observable<any> {
@@ -43,17 +43,17 @@ export class AuthService {
     return this.http.put(`${environment.apiUrl}/users/${userId}`, data);
   }
 
+  getAccessToken(): string | null {
+    return localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
+  }
+
   isAuthenticated(): boolean {
-    return !!localStorage.getItem('access_token');
+    return !!this.getAccessToken();
   }
 
   logout(): void {
-    // Nettoyer toutes les données du localStorage
+    // Nettoyer toutes les données de session et persistées
     localStorage.clear();
-    // Ou si vous préférez nettoyer sélectivement:
-    // localStorage.removeItem('access_token');
-    // localStorage.removeItem('refresh_token');
-    // localStorage.removeItem('user');
-    // localStorage.removeItem('currentTenantId');
+    sessionStorage.clear();
   }
 }

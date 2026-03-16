@@ -30,10 +30,16 @@ export class AccessDeniedComponent implements OnInit {
       this.currentRole = tenant?.roleName || '';
     });
 
-    // Get query parameters
+    // Get query parameters (role guards) or fallback to permission guard context
     this.route.queryParams.subscribe(params => {
-      this.requiredRole = params['requiredRole'] || 'Business Owner/Business Admin';
-      this.attemptedAction = params['action'] || 'cette fonctionnalité';
+      const requiredPermission = localStorage.getItem('requiredPermission');
+      const attemptedAction = localStorage.getItem('attemptedAction');
+
+      this.requiredRole = params['requiredRole']
+        || this.mapPermissionToReadableRole(requiredPermission)
+        || 'Permission insuffisante';
+
+      this.attemptedAction = params['action'] || attemptedAction || 'cette fonctionnalité';
     });
   }
 
@@ -48,5 +54,24 @@ export class AccessDeniedComponent implements OnInit {
   contactOwner(): void {
     // Open email client or show contact info
     alert('Fonctionnalité à venir : Contacter le Business Owner');
+  }
+
+  private mapPermissionToReadableRole(permission: string | null): string {
+    if (!permission) return '';
+
+    const mapping: Record<string, string> = {
+      canConfigureCompany: 'Business Owner / Business Admin',
+      canManageUsers: 'Business Owner / Business Admin',
+      canManageInvoices: 'Business Owner / Business Admin / Accountant',
+      canManageQuotes: 'Business Owner / Business Admin / Accountant',
+      canManageClients: 'Business Owner / Business Admin / Accountant',
+      canViewReceivedRequests: 'Business Owner / Business Admin',
+      canCreateCompany: 'Utilisateur sans entreprise',
+      canJoinCompany: 'Utilisateur sans entreprise',
+      canViewAIAlerts: 'Business Owner / Business Admin / Accountant',
+      canUseAIFeatures: 'Business Owner / Business Admin / Accountant',
+    };
+
+    return mapping[permission] || `Permission requise: ${permission}`;
   }
 }

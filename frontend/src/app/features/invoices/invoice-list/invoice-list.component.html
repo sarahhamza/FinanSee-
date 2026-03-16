@@ -1,13 +1,13 @@
 ﻿<div class="page-shell" *ngIf="currentTenant; else noTenant">
   <section class="hero-card">
     <div>
-      <p class="eyebrow">Facturation intelligente</p>
-      <h1>Cycle de facturation et suivi du recouvrement</h1>
+      <p class="eyebrow">{{ isQuotePage ? 'Gestion des devis' : 'Facturation intelligente' }}</p>
+      <h1>{{ isQuotePage ? 'Creation de devis et conversion en facture' : 'Cycle de facturation et suivi du recouvrement' }}</h1>
       <p class="lede">
-        Transformez la facturation en outil de pilotage : suivez les encours, les paiements et les signaux de retard.
+        {{ isQuotePage ? 'Preparez vos propositions commerciales, puis convertissez-les en facture lors de l envoi.' : 'Transformez la facturation en outil de pilotage : suivez les encours, les paiements et les signaux de retard.' }}
       </p>
     </div>
-    <button class="btn-primary" (click)="showForm = true">Nouvelle facture</button>
+    <button class="btn-primary" (click)="showForm = true">{{ isQuotePage ? 'Nouveau devis' : 'Nouvelle facture' }}</button>
   </section>
 
   <section class="stats-grid" *ngIf="stats">
@@ -64,6 +64,8 @@
               <div class="inline-actions">
                 <button class="btn-ghost" *ngIf="invoice.status === 'draft'" (click)="updateStatus(invoice, 'sent')">Envoyer</button>
                 <button class="btn-ghost" *ngIf="invoice.status === 'sent' || invoice.status === 'pending' || invoice.status === 'overdue'" (click)="updateStatus(invoice, 'paid')">Marquer payée</button>
+                <button class="btn-ghost" (click)="downloadPdf(invoice)">PDF</button>
+                <button class="btn-ghost" (click)="sendInvoiceEmail(invoice)">Email</button>
                 <button class="btn-danger" *ngIf="invoice.status === 'draft'" (click)="deleteInvoice(invoice)">Supprimer</button>
               </div>
             </td>
@@ -76,7 +78,7 @@
   <section class="modal-backdrop" *ngIf="showForm">
     <div class="modal-card">
       <div class="modal-header">
-        <h2>Créer une facture</h2>
+        <h2>{{ isQuotePage ? 'Creer un devis' : 'Creer une facture' }}</h2>
         <button class="btn-close" (click)="showForm = false">×</button>
       </div>
       <form class="form-grid" [formGroup]="invoiceForm" (ngSubmit)="createInvoice()">
@@ -125,7 +127,7 @@
         </label>
         <div class="modal-actions full">
           <button type="button" class="btn-secondary" (click)="showForm = false">Annuler</button>
-          <button type="submit" class="btn-primary">Créer</button>
+          <button type="submit" class="btn-primary">{{ isQuotePage ? 'Creer le devis' : 'Creer' }}</button>
         </div>
       </form>
     </div>

@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
+import { Router } from '@angular/router';
 import { InvoiceService } from '../../../core/services/invoice.service';
 import { ClientService } from '../../../core/services/client.service';
 import { TenantService } from '../../../core/services/tenant.service';
@@ -21,7 +22,9 @@ export class InvoiceListComponent implements OnInit {
   stats: any = null;
   isLoading = false;
   error = '';
+  successMessage = '';
   showForm = false;
+  isQuotePage = false;
 
   filters = this.fb.group({
     status: [''],
@@ -47,10 +50,12 @@ export class InvoiceListComponent implements OnInit {
     private fb: FormBuilder,
     private invoiceService: InvoiceService,
     private clientService: ClientService,
-    private tenantService: TenantService
+    private tenantService: TenantService,
+    private router: Router
   ) {}
 
   ngOnInit(): void {
+    this.isQuotePage = this.router.url.includes('/quotes');
     this.tenantService.currentTenant$.subscribe((tenant) => {
       this.currentTenant = tenant;
       if (tenant) {
@@ -78,6 +83,7 @@ export class InvoiceListComponent implements OnInit {
       .pipe(finalize(() => (this.isLoading = false)))
       .subscribe({
         next: (response) => {
+          this.successMessage = '';
           this.invoices = response.invoices;
         },
         error: () => {
@@ -96,6 +102,7 @@ export class InvoiceListComponent implements OnInit {
     const payload = this.invoiceForm.getRawValue();
     this.invoiceService
       .create(this.currentTenant.tenantId, {
+        documentType: this.isQuotePage ? 'quote' : 'invoice',
         clientId: payload.clientId,
         issueDate: payload.issueDate,
         dueDate: payload.dueDate,
@@ -112,7 +119,14 @@ export class InvoiceListComponent implements OnInit {
         ]
       })
       .subscribe({
-        next: () => {
+        next: (response) => {
+          if (response?.anomalyAlert) {
+            const ratio = Number(response.anomalyAlert?.metadata?.ratio || 0);
+            this.error = `Alerte IA: facture anormalement elevee detectee (${ratio.toFixed(2)}x la moyenne client).`;
+          } else {
+            this.error = '';
+          }
+          this.successMessage = this.isQuotePage ? 'Devis cree avec succes' : 'Facture creee avec succes';
           this.showForm = false;
           this.invoiceForm.patchValue({ description: '', quantity: 1, unitPrice: 0, vatRate: 20, discount: 0 });
           this.loadData();
@@ -126,7 +140,11 @@ export class InvoiceListComponent implements OnInit {
   updateStatus(invoice: Invoice, status: InvoiceStatus): void {
     if (!this.currentTenant) return;
     this.invoiceService.updateStatus(invoice.id, this.currentTenant.tenantId, status).subscribe({
-      next: () => this.loadData(),
+      next: () => {
+        this.successMessage = `Statut mis a jour: ${status}`;
+        this.error = '';
+        this.loadData();
+      },
       error: () => {
         this.error = 'Mise à jour du statut impossible';
       }
@@ -137,10 +155,69 @@ export class InvoiceListComponent implements OnInit {
     if (!this.currentTenant) return;
     if (!window.confirm(`Supprimer la facture ${invoice.invoiceNumber} ?`)) return;
     this.invoiceService.delete(invoice.id, this.currentTenant.tenantId).subscribe({
-      next: () => this.loadData(),
+      next: () => {
+        this.successMessage = 'Facture supprimee';
+        this.error = '';
+        this.loadData();
+      },
       error: (err) => {
         this.error = err?.error?.error || 'Suppression impossible';
       }
+    });
+  }
+
+  downloadPdf(invoice: Invoice): void {
+    if (!this.currentTenant) return;
+    this.invoiceService.downloadPdf(invoice.id, this.currentTenant.tenantId).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${invoice.invoiceNumber}.pdf`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+      },
+      error: () => {
+        this.error = 'Generation PDF impossible';
+      },
+    });
+  }
+
+  sendInvoiceEmail(invoice: Invoice): void {
+    if (!this.currentTenant) return;
+
+    const initialEmail = (invoice.client?.email || '').trim();
+    const enteredEmail = window.prompt('Adresse email destinataire :', initialEmail);
+    if (enteredEmail === null) {
+      return;
+    }
+
+    const recipientEmail = enteredEmail.trim();
+    if (!recipientEmail) {
+      this.error = 'Veuillez saisir une adresse email valide';
+      this.successMessage = '';
+      return;
+    }
+
+    this.invoiceService.sendEmail(invoice.id, this.currentTenant.tenantId, recipientEmail).subscribe({
+      next: () => {
+        this.error = '';
+        this.successMessage = `Email envoye a ${recipientEmail}`;
+        if (invoice.status === 'draft') {
+          this.loadData();
+        }
+      },
+      error: (err) => {
+        const apiError = err?.error?.error as string | undefined;
+        if (apiError === 'Email service not configured') {
+          this.error = 'SMTP non configure. Renseignez SMTP_HOST, SMTP_PORT, SMTP_USER et SMTP_PASSWORD dans le backend.';
+          this.successMessage = '';
+          return;
+        }
+
+        this.error = apiError || 'Envoi email impossible';
+        this.successMessage = '';
+      },
     });
   }
 

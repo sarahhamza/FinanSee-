@@ -190,7 +190,7 @@ export class RolePermissionsService {
       canViewTasks: true,
       canManageTasks: true,
       canAccessSettings: true,
-      canConfigureCompany: false,
+      canConfigureCompany: true,
       canDeleteCompany: false,
       isPlatformAdmin: false,
       canManageTenants: false,

@@ -19,6 +19,26 @@ import { UserTenant } from '../../../core/models/tenant.models';
         </button>
       </div>
 
+      <!-- Popup succès invitation -->
+      <div *ngIf="showSuccessPopup" class="popup-overlay" (click)="closeSuccessPopup()">
+        <div class="popup-card" (click)="$event.stopPropagation()">
+          <div class="popup-icon">✉️</div>
+          <h2 class="popup-title">Invitation envoyée !</h2>
+          <p class="popup-body">{{ successMessage }}</p>
+          <button class="btn-primary popup-btn" (click)="closeSuccessPopup()">OK</button>
+        </div>
+      </div>
+
+      <!-- Popup erreur -->
+      <div *ngIf="showErrorPopup" class="popup-overlay" (click)="closeErrorPopup()">
+        <div class="popup-card popup-card-error" (click)="$event.stopPropagation()">
+          <div class="popup-icon">❌</div>
+          <h2 class="popup-title">Erreur</h2>
+          <p class="popup-body">{{ errorMessage }}</p>
+          <button class="btn-danger popup-btn" (click)="closeErrorPopup()">Fermer</button>
+        </div>
+      </div>
+
       <div *ngIf="!currentTenant" class="no-tenant">
         <p>📊 Veuillez sélectionner une entreprise</p>
       </div>
@@ -139,13 +159,7 @@ import { UserTenant } from '../../../core/models/tenant.models';
           </div>
         </div>
 
-        <!-- Messages -->
-        <div *ngIf="successMessage" class="alert alert-success">
-          ✅ {{ successMessage }}
-        </div>
-        <div *ngIf="errorMessage" class="alert alert-error">
-          ❌ {{ errorMessage }}
-        </div>
+
       </div>
 
       <!-- Invite Modal (US-17) -->
@@ -155,6 +169,26 @@ import { UserTenant } from '../../../core/models/tenant.models';
           <p>Envoyez une invitation par e-mail et attribuez un rôle au membre.</p>
 
           <div class="invite-form">
+            <label>
+              <span>Prénom</span>
+              <input
+                type="text"
+                [value]="inviteFirstName"
+                (input)="inviteFirstName = $any($event.target).value"
+                placeholder="ex: Nadia"
+              />
+            </label>
+
+            <label>
+              <span>Nom</span>
+              <input
+                type="text"
+                [value]="inviteLastName"
+                (input)="inviteLastName = $any($event.target).value"
+                placeholder="ex: Youssef"
+              />
+            </label>
+
             <label>
               <span>Email</span>
               <input
@@ -186,7 +220,7 @@ import { UserTenant } from '../../../core/models/tenant.models';
 
           <div class="modal-actions">
             <button class="btn-secondary" (click)="showInviteModal = false" [disabled]="inviteLoading">Annuler</button>
-            <button class="btn-primary" (click)="sendInvitation()" [disabled]="inviteLoading || !inviteEmail || !inviteRoleId">
+            <button class="btn-primary" (click)="sendInvitation()" [disabled]="inviteLoading || !inviteFirstName || !inviteLastName || !inviteEmail || !inviteRoleId">
               {{ inviteLoading ? 'Envoi…' : 'Envoyer invitation' }}
             </button>
           </div>
@@ -418,6 +452,67 @@ import { UserTenant } from '../../../core/models/tenant.models';
       margin-bottom: 1rem;
     }
 
+    .popup-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .popup-card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 2.5rem 2rem;
+      max-width: 420px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+      animation: slideUp 0.25s ease;
+    }
+
+    .popup-card-error {
+      border-top: 5px solid #dc3545;
+    }
+
+    .popup-icon {
+      font-size: 3.5rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .popup-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #1a1a2e;
+      margin: 0 0 0.8rem;
+    }
+
+    .popup-body {
+      color: #555;
+      font-size: 1rem;
+      line-height: 1.6;
+      margin-bottom: 1.5rem;
+    }
+
+    .popup-btn {
+      min-width: 120px;
+      padding: 0.65rem 1.5rem;
+      font-size: 1rem;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
     .warning {
       color: #dc3545;
       font-weight: 600;
@@ -552,6 +647,8 @@ export class UserManagementComponent implements OnInit {
   successMessage = '';
   errorMessage = '';
   showInviteModal = false;
+  inviteFirstName = '';
+  inviteLastName = '';
   inviteEmail = '';
   inviteRoleId = '';
   inviteLoading = false;
@@ -559,6 +656,8 @@ export class UserManagementComponent implements OnInit {
   inviteMessageType: 'error' | 'success' = 'success';
   inviteManualLink = '';
   userToRemove: TenantUser | null = null;
+  showSuccessPopup = false;
+  showErrorPopup = false;
 
   constructor(
     private tenantService: TenantService,
@@ -619,6 +718,8 @@ export class UserManagementComponent implements OnInit {
     }
 
     this.showInviteModal = true;
+    this.inviteFirstName = '';
+    this.inviteLastName = '';
     this.inviteEmail = '';
     this.inviteMessage = '';
     this.inviteManualLink = '';
@@ -631,6 +732,8 @@ export class UserManagementComponent implements OnInit {
 
   async sendInvitation(): Promise<void> {
     const email = this.inviteEmail.trim();
+    const firstName = this.inviteFirstName.trim();
+    const lastName = this.inviteLastName.trim();
 
     if (!this.currentTenant) {
       this.inviteMessageType = 'error';
@@ -641,6 +744,12 @@ export class UserManagementComponent implements OnInit {
     if (!email) {
       this.inviteMessageType = 'error';
       this.inviteMessage = 'Veuillez renseigner un e-mail.';
+      return;
+    }
+
+    if (!firstName || !lastName) {
+      this.inviteMessageType = 'error';
+      this.inviteMessage = 'Veuillez renseigner le prénom et le nom.';
       return;
     }
 
@@ -666,35 +775,38 @@ export class UserManagementComponent implements OnInit {
       const response = await firstValueFrom(
         this.companyService.createInvitation(
           email,
+          firstName,
+          lastName,
           this.currentTenant.tenantId,
           this.inviteRoleId
         )
       );
 
-      if (response?.emailSent) {
-        this.successMessage = `Invitation envoyée à ${email}`;
-        this.inviteMessageType = 'success';
-        this.inviteMessage = this.successMessage;
-        this.showInviteModal = false;
-      } else {
-        this.successMessage = response?.warning || 'Invitation créée, mais l\'e-mail n\'a pas pu être envoyé.';
-        if (response?.invitationUrl) {
-          this.inviteManualLink = response.invitationUrl;
-          this.successMessage += ` Lien d\'invitation: ${response.invitationUrl}`;
-        }
-        this.inviteMessageType = 'success';
-        this.inviteMessage = this.successMessage;
-      }
+      this.showInviteModal = false;
+      this.successMessage = `Un email avec les identifiants de connexion a été envoyé à ${email}.`;
+      this.inviteMessageType = 'success';
+      this.inviteMessage = '';
+      this.showSuccessPopup = true;
       await this.loadInvitations();
-      setTimeout(() => this.successMessage = '', 8000);
     } catch (error: any) {
       this.errorMessage = error?.error?.error || 'Erreur lors de l\'envoi de l\'invitation';
       this.inviteMessageType = 'error';
       this.inviteMessage = this.errorMessage;
+      this.showErrorPopup = true;
       console.error(error);
     } finally {
       this.inviteLoading = false;
     }
+  }
+
+  closeSuccessPopup(): void {
+    this.showSuccessPopup = false;
+    this.successMessage = '';
+  }
+
+  closeErrorPopup(): void {
+    this.showErrorPopup = false;
+    this.errorMessage = '';
   }
 
   async loadInvitations(): Promise<void> {

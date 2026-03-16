@@ -36,14 +36,14 @@ export class AuthController {
 
   static async login(req: Request, res: Response, next: NextFunction) {
     try {
-      const { email, password } = req.body;
+      const { email, password, rememberMe } = req.body;
 
       // Validation
       if (!email || !password) {
         return res.status(400).json({ error: 'Missing email or password' });
       }
 
-      const result = await AuthService.login({ email, password });
+      const result = await AuthService.login({ email, password, rememberMe: Boolean(rememberMe) });
 
       res.status(200).json(result);
     } catch (error: any) {

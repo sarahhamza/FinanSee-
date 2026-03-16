@@ -60,16 +60,22 @@ export class LoginComponent {
     this.loading = true;
     this.errorMessage = '';
     
-    const { email, password } = this.loginForm.value;
+    const { email, password, rememberMe } = this.loginForm.value;
     
-    this.authService.login(email, password).subscribe({
+    this.authService.login(email, password, !!rememberMe).subscribe({
       next: (response) => {
-        // Sauvegarder le token et les informations utilisateur
-        localStorage.setItem('access_token', response.accessToken);
+        const storage = rememberMe ? localStorage : sessionStorage;
+        const otherStorage = rememberMe ? sessionStorage : localStorage;
+
+        otherStorage.removeItem('access_token');
+        otherStorage.removeItem('refresh_token');
+        otherStorage.removeItem('user');
+
+        storage.setItem('access_token', response.accessToken);
         if (response.refreshToken) {
-          localStorage.setItem('refresh_token', response.refreshToken);
+          storage.setItem('refresh_token', response.refreshToken);
         }
-        localStorage.setItem('user', JSON.stringify(response.user));
+        storage.setItem('user', JSON.stringify(response.user));
         
         // Charger les tenants du nouvel utilisateur
         this.tenantService.loadUserTenants().subscribe({

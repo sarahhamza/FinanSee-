@@ -28,8 +28,8 @@ export class InvoiceService {
     return this.http.get<Invoice>(`${this.apiUrl}/${id}`, { params: { tenantId } });
   }
 
-  create(tenantId: string, data: any): Observable<Invoice> {
-    return this.http.post<Invoice>(this.apiUrl, { ...data, tenantId });
+  create(tenantId: string, data: any): Observable<{ invoice: Invoice; anomalyAlert?: any }> {
+    return this.http.post<{ invoice: Invoice; anomalyAlert?: any }>(this.apiUrl, { ...data, tenantId });
   }
 
   updateStatus(id: string, tenantId: string, status: InvoiceStatus, extra?: any): Observable<Invoice> {
@@ -42,5 +42,19 @@ export class InvoiceService {
 
   getStats(tenantId: string): Observable<any> {
     return this.http.get<any>(`${this.apiUrl}/stats`, { params: { tenantId } });
+  }
+
+  downloadPdf(id: string, tenantId: string): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/${id}/pdf`, {
+      params: { tenantId },
+      responseType: 'blob',
+    });
+  }
+
+  sendEmail(id: string, tenantId: string, email?: string): Observable<{ message: string; recipientEmail: string }> {
+    return this.http.post<{ message: string; recipientEmail: string }>(`${this.apiUrl}/${id}/send-email`, {
+      tenantId,
+      email,
+    });
   }
 }

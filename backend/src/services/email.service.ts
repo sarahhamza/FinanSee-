@@ -2,6 +2,35 @@ import nodemailer from 'nodemailer';
 import { logger } from '../utils/logger';
 
 export class EmailService {
+  private static hasUsableSmtpCredentials(user: string, password: string): boolean {
+    const invalidUsers = new Set(['', 'your_smtp_user@example.com']);
+    const invalidPasswords = new Set(['', 'your_smtp_password']);
+
+    return !invalidUsers.has(user.trim()) && !invalidPasswords.has(password.trim());
+  }
+
+  private static createSmtpTransport() {
+    const SMTP_HOST = process.env.SMTP_HOST || 'smtp.gmail.com';
+    const SMTP_PORT = parseInt(process.env.SMTP_PORT || '587');
+    const SMTP_USER = process.env.SMTP_USER || '';
+    const SMTP_PASSWORD = process.env.SMTP_PASSWORD || '';
+
+    if (!this.hasUsableSmtpCredentials(SMTP_USER, SMTP_PASSWORD)) {
+      return null;
+    }
+
+    return nodemailer.createTransport({
+      host: SMTP_HOST,
+      port: SMTP_PORT,
+      secure: SMTP_PORT === 465,
+      auth: {
+        user: SMTP_USER,
+        pass: SMTP_PASSWORD,
+      },
+    });
+  }
+
+
   static async sendVerificationEmail(email: string, token: string, firstName: string): Promise<void> {
     const SMTP_HOST = process.env.SMTP_HOST || 'smtp.gmail.com';
     const SMTP_PORT = parseInt(process.env.SMTP_PORT || '587');
@@ -33,7 +62,7 @@ export class EmailService {
 
     try {
       // Check if email is configured
-      if (!SMTP_USER || !SMTP_PASSWORD) {
+      if (!this.hasUsableSmtpCredentials(SMTP_USER, SMTP_PASSWORD)) {
         logger.error('SMTP credentials not configured. Please set SMTP_USER and SMTP_PASSWORD in .env file');
         throw new Error('Email service not configured');
       }
@@ -89,7 +118,7 @@ export class EmailService {
 
     try {
       // Check if email is configured
-      if (!SMTP_USER || !SMTP_PASSWORD) {
+      if (!this.hasUsableSmtpCredentials(SMTP_USER, SMTP_PASSWORD)) {
         logger.error('SMTP credentials not configured. Please set SMTP_USER and SMTP_PASSWORD in .env file');
         throw new Error('Email service not configured');
       }
@@ -151,7 +180,7 @@ export class EmailService {
 
     try {
       // Check if email is configured
-      if (!SMTP_USER || !SMTP_PASSWORD) {
+      if (!this.hasUsableSmtpCredentials(SMTP_USER, SMTP_PASSWORD)) {
         logger.warn('Email service not configured. Skipping invitation email send.');
         return;
       }
@@ -172,6 +201,118 @@ export class EmailService {
       logger.error('Error sending invitation email:', error);
       throw new Error('Failed to send invitation email');
     }
+  }
+
+  static async sendMemberCredentialsEmail(data: {
+    email: string;
+    firstName: string;
+    tenantName: string;
+    roleName: string;
+    inviterName: string;
+    temporaryPassword?: string;
+  }): Promise<void> {
+    const EMAIL_FROM = process.env.EMAIL_FROM || 'noreply@finansee.com';
+    const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:4200';
+
+    const transporter = this.createSmtpTransport();
+    if (!transporter) {
+      logger.error('Email service not configured. Member credentials email cannot be sent.');
+      throw new Error('Email service not configured');
+    }
+
+    const credentialsBlock = data.temporaryPassword
+      ? `
+        <div style="background: linear-gradient(135deg, #5b63d3, #6f42c1); border-radius: 16px; padding: 24px; margin: 24px 0; color: #ffffff;">
+          <h2 style="margin: 0 0 16px; font-size: 24px; color: #ffffff;">Vos identifiants de connexion</h2>
+          <div style="background: rgba(255,255,255,0.18); border-radius: 12px; padding: 16px; margin-bottom: 12px;">
+            <p style="margin: 0 0 8px; font-size: 14px; opacity: 0.95;">Email:</p>
+            <p style="margin: 0; font-size: 18px; font-weight: 700; word-break: break-word;">${data.email}</p>
+          </div>
+          <div style="background: rgba(255,255,255,0.18); border-radius: 12px; padding: 16px;">
+            <p style="margin: 0 0 8px; font-size: 14px; opacity: 0.95;">Mot de passe temporaire:</p>
+            <p style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 1px;">${data.temporaryPassword}</p>
+          </div>
+        </div>
+      `
+      : `
+        <div style="background: linear-gradient(135deg, #5b63d3, #6f42c1); border-radius: 16px; padding: 24px; margin: 24px 0; color: #ffffff;">
+          <h2 style="margin: 0 0 16px; font-size: 24px; color: #ffffff;">Votre accès est prêt</h2>
+          <p style="margin: 0; line-height: 1.6;">Votre compte existe déjà. Connectez-vous avec votre adresse email habituelle pour accéder à ${data.tenantName}.</p>
+        </div>
+      `;
+
+    await transporter.sendMail({
+      from: EMAIL_FROM,
+      to: data.email,
+      subject: `Bienvenue chez ${data.tenantName} - Vos identifiants FinanSee`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 680px; margin: 0 auto; color: #1f2937;">
+          <h1 style="color: #4f62da; text-align: center; margin-bottom: 24px;">Bienvenue sur FinanSee!</h1>
+          <p>Bonjour ${data.firstName},</p>
+          <p>${data.inviterName} vous a invité à rejoindre <strong>${data.tenantName}</strong> en tant que <strong>${data.roleName}</strong>.</p>
+          ${credentialsBlock}
+          <div style="text-align: center; margin: 24px 0;">
+            <a href="${FRONTEND_URL}/login" style="display: inline-block; padding: 14px 28px; background-color: #4f62da; color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: 700;">Se connecter à l'application</a>
+          </div>
+          <div style="background: #fff4d6; border-radius: 12px; padding: 16px; color: #7c5c00; margin-top: 16px;">
+            <p style="margin: 0;">Pour des raisons de sécurité, changez votre mot de passe après votre première connexion.</p>
+          </div>
+          <hr style="margin: 24px 0; border: none; border-top: 1px solid #e5e7eb;">
+          <p style="color: #6b7280; font-size: 12px;">FinanSee - Plateforme SaaS de Gestion d'Entreprise avec IA</p>
+        </div>
+      `,
+    });
+
+    logger.info(`Member credentials email sent to ${data.email}`);
+  }
+
+  static async sendInvoiceEmail(data: {
+    email: string;
+    clientName: string;
+    invoiceNumber: string;
+    issueDate: string;
+    dueDate: string;
+    total: number;
+    pdfBuffer: Buffer;
+    fileName: string;
+  }): Promise<void> {
+    const EMAIL_FROM = process.env.EMAIL_FROM || 'noreply@finansee.com';
+
+    const transporter = this.createSmtpTransport();
+    if (!transporter) {
+      logger.error('Email service not configured. Invoice email cannot be sent.');
+      throw new Error('Email service not configured');
+    }
+
+    await transporter.sendMail({
+      from: EMAIL_FROM,
+      to: data.email,
+      subject: `Facture ${data.invoiceNumber}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #334155;">Votre facture ${data.invoiceNumber}</h2>
+          <p>Bonjour ${data.clientName},</p>
+          <p>Veuillez trouver en pièce jointe votre facture.</p>
+          <ul>
+            <li><strong>Date d'émission:</strong> ${data.issueDate}</li>
+            <li><strong>Date d'échéance:</strong> ${data.dueDate}</li>
+            <li><strong>Montant total:</strong> ${data.total.toFixed(2)} EUR</li>
+          </ul>
+          <p>Merci pour votre confiance.</p>
+          <hr style="margin: 24px 0; border: none; border-top: 1px solid #e0e0e0;">
+          <p style="color: #666; font-size: 12px;">FinanSee - Plateforme SaaS de Gestion d'Entreprise avec IA</p>
+        </div>
+      `,
+      attachments: [
+        {
+          filename: data.fileName,
+          content: data.pdfBuffer,
+          contentType: 'application/pdf',
+        },
+      ],
+    });
+
+    logger.info(`Invoice email sent to ${data.email} for ${data.invoiceNumber}`);
   }
 
   static async sendJoinRequestNotification(data: {
@@ -217,7 +358,7 @@ export class EmailService {
 
     try {
       // Check if email is configured
-      if (!SMTP_USER || !SMTP_PASSWORD) {
+      if (!this.hasUsableSmtpCredentials(SMTP_USER, SMTP_PASSWORD)) {
         logger.warn('Email service not configured. Skipping join request notification email send.');
         return;
       }

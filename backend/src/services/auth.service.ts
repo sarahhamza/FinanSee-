@@ -17,6 +17,7 @@ export interface RegisterData {
 export interface LoginData {
   email: string;
   password: string;
+  rememberMe?: boolean;
 }
 
 export class AuthService {
@@ -97,7 +98,7 @@ export class AuthService {
   }
 
   static async login(data: LoginData) {
-    const { email, password } = data;
+    const { email, password, rememberMe = false } = data;
 
     // Find user
     const user = await User.findOne({ where: { email } });
@@ -140,7 +141,7 @@ export class AuthService {
     const accessToken = generateAccessToken({
       userId: user.id,
       email: user.email,
-    });
+    }, rememberMe);
 
     const refreshToken = generateRefreshToken({
       userId: user.id,

@@ -6,7 +6,7 @@ export class InvitationController {
   // US-006: Create invitation
   static async createInvitation(req: Request, res: Response, next: NextFunction) {
     try {
-      const { email, tenantId, roleId } = req.body;
+      const { email, firstName, lastName, tenantId, roleId } = req.body;
       const userId = req.user?.userId;
 
       if (!userId) {
@@ -19,6 +19,8 @@ export class InvitationController {
 
       const invitation = await InvitationService.createInvitation({
         email,
+        firstName,
+        lastName,
         tenantId,
         roleId,
         invitedBy: userId,

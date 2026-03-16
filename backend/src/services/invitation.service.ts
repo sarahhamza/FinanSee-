@@ -3,12 +3,15 @@ import { UserTenant } from '../models/user-tenant.model';
 import { Tenant } from '../models/tenant.model';
 import { Role } from '../models/role.model';
 import { Invitation } from '../models/invitation.model';
+import { randomBytes } from 'crypto';
 import { generateInvitationToken } from '../utils/jwt';
 import { EmailService } from './email.service';
 import { logger } from '../utils/logger';
 
 export interface CreateInvitationData {
   email: string;
+  firstName?: string;
+  lastName?: string;
   tenantId: string;
   roleId: string;
   invitedBy: string;
@@ -16,9 +19,34 @@ export interface CreateInvitationData {
 
 
 export class InvitationService {
+  private static generateTemporaryPassword(): string {
+    return `${randomBytes(9).toString('base64').replace(/[^a-zA-Z0-9]/g, '').slice(0, 10)}A!`;
+  }
+
+  private static buildInvitedUserName(email: string, firstName?: string, lastName?: string): { firstName: string; lastName: string } {
+    if (firstName?.trim() && lastName?.trim()) {
+      return {
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+      };
+    }
+
+    const localPart = email.split('@')[0] || 'member';
+    const parts = localPart
+      .split(/[._-]+/)
+      .map(part => part.trim())
+      .filter(Boolean)
+      .map(part => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase());
+
+    return {
+      firstName: parts[0] || 'Membre',
+      lastName: parts.slice(1).join(' ') || 'Invite',
+    };
+  }
+
   // US-006: Invite member to tenant
   static async createInvitation(data: CreateInvitationData) {
-    const { email, tenantId, roleId, invitedBy } = data;
+    const { email, firstName, lastName, tenantId, roleId, invitedBy } = data;
 
     // Check if inviter has permission
     const inviterTenant = await UserTenant.findOne({
@@ -77,6 +105,31 @@ export class InvitationService {
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + 7);
 
+    let temporaryPassword: string | undefined;
+    let invitedUser = existingUser;
+    let accountCreated = false;
+
+    if (!invitedUser) {
+      const derivedName = this.buildInvitedUserName(email, firstName, lastName);
+      temporaryPassword = this.generateTemporaryPassword();
+      const passwordHash = await User.hashPassword(temporaryPassword);
+
+      invitedUser = await User.create({
+        email,
+        passwordHash,
+        firstName: derivedName.firstName,
+        lastName: derivedName.lastName,
+        emailVerified: true,
+      });
+      accountCreated = true;
+    }
+
+    await UserTenant.create({
+      userId: invitedUser.id,
+      tenantId,
+      roleId,
+    });
+
     const invitation = await Invitation.create({
       email,
       tenantId,
@@ -84,26 +137,30 @@ export class InvitationService {
       token,
       invitedBy,
       expiresAt,
+      status: 'accepted',
     });
 
-    const invitationUrl = `${process.env.FRONTEND_URL || 'http://localhost:4200'}/invitation/accept?token=${token}`;
+    const loginUrl = `${process.env.FRONTEND_URL || 'http://localhost:4200'}/login`;
     let emailSent = true;
     let warning: string | undefined;
 
-    // Keep invitation creation resilient to SMTP issues.
+    // Keep invite provisioning resilient to SMTP issues.
     try {
-      await EmailService.sendInvitationEmail(
+      await EmailService.sendMemberCredentialsEmail({
         email,
-        token,
-        `${inviter.firstName} ${inviter.lastName}`,
-        tenant.name,
-        role.name
-      );
-      logger.info(`Invitation sent to ${email} for tenant ${tenantId}`);
+        firstName: invitedUser.firstName,
+        tenantName: tenant.name,
+        roleName: role.name,
+        inviterName: `${inviter.firstName} ${inviter.lastName}`,
+        temporaryPassword,
+      });
+      logger.info(`Member access email sent to ${email} for tenant ${tenantId}`);
     } catch (error) {
       emailSent = false;
-      warning = 'Invitation created, but email delivery failed. Please configure SMTP or share the invitation link manually.';
-      logger.warn(`Invitation created for ${email}, but email delivery failed`, {
+      warning = temporaryPassword
+        ? 'Compte cree et rattache a l entreprise, mais l email avec les identifiants n a pas pu etre envoye. Utilisez le flux de mot de passe oublie ou corrigez la configuration SMTP.'
+        : 'Acces ajoute a l utilisateur existant, mais l email de notification n a pas pu etre envoye. Corrigez la configuration SMTP.';
+      logger.warn(`Member access provisioned for ${email}, but email delivery failed`, {
         tenantId,
         invitationId: invitation.id,
       });
@@ -117,7 +174,15 @@ export class InvitationService {
       expiresAt: invitation.expiresAt,
       emailSent,
       warning,
-      invitationUrl,
+      invitationUrl: loginUrl,
+      accountCreated,
+      loginUrl,
+      userId: invitedUser.id,
+      firstName: invitedUser.firstName,
+      lastName: invitedUser.lastName,
+      message: emailSent
+        ? 'Member invited successfully. Credentials sent by email.'
+        : 'Member invited, but email delivery failed.',
     };
   }
 

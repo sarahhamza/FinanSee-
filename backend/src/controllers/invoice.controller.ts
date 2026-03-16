@@ -52,8 +52,8 @@ export class InvoiceController {
       if (!data.clientId || !data.issueDate || !data.dueDate || !data.items?.length) {
         return res.status(400).json({ error: 'Missing required fields: clientId, issueDate, dueDate, items' });
       }
-      const invoice = await InvoiceService.create(tenantId, userId, data);
-      return res.status(201).json(invoice);
+      const result = await InvoiceService.create(tenantId, userId, data);
+      return res.status(201).json(result);
     } catch (error: any) {
       if (error.message === 'Client not found') return res.status(404).json({ error: error.message });
       if (error.message === 'Access denied' || error.message === 'Insufficient permissions') {
@@ -111,6 +111,47 @@ export class InvoiceController {
     } catch (error) {
       if ((error as Error).message === 'Access denied' || (error as Error).message === 'Insufficient permissions') {
         return res.status(403).json({ error: (error as Error).message });
+      }
+      return next(error);
+    }
+  }
+
+  static async downloadPdf(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
+    try {
+      const userId = req.user?.userId;
+      const { tenantId } = req.query;
+      if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+      if (!tenantId) return res.status(400).json({ error: 'Missing tenantId' });
+
+      const pdfBuffer = await InvoiceService.generatePdfBuffer(req.params.id, tenantId as string, userId);
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="invoice-${req.params.id}.pdf"`);
+      return res.send(pdfBuffer);
+    } catch (error: any) {
+      if (error.message === 'Invoice not found') return res.status(404).json({ error: error.message });
+      if (error.message === 'Access denied' || error.message === 'Insufficient permissions') {
+        return res.status(403).json({ error: error.message });
+      }
+      return next(error);
+    }
+  }
+
+  static async sendEmail(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
+    try {
+      const userId = req.user?.userId;
+      const { tenantId, email } = req.body;
+      if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+      if (!tenantId) return res.status(400).json({ error: 'Missing tenantId' });
+
+      const result = await InvoiceService.sendInvoiceEmail(req.params.id, tenantId, userId, email);
+      return res.json(result);
+    } catch (error: any) {
+      if (error.message === 'Invoice not found') return res.status(404).json({ error: error.message });
+      if (error.message === 'Client email is missing') return res.status(400).json({ error: error.message });
+      if (error.message === 'Email service not configured') return res.status(503).json({ error: error.message });
+      if (error.message?.startsWith('Failed to send')) return res.status(502).json({ error: error.message });
+      if (error.message === 'Access denied' || error.message === 'Insufficient permissions') {
+        return res.status(403).json({ error: error.message });
       }
       return next(error);
     }
