@@ -451,4 +451,117 @@ export class EmailService {
       logger.error('Error sending member invitation email:', error);
       throw new Error('Failed to send member invitation email');
     }
-  }}
+  }
+
+  // Send Quote by Email
+  static async sendQuoteEmail(data: {
+    quoteNumber: string;
+    customerEmail: string;
+    customerName: string;
+    subject: string;
+    message: string;
+    totalTTC: number;
+    totalHT: number;
+    currency?: string;
+    pdfBase64?: string; // Base64 encoded PDF if available
+  }): Promise<void> {
+    const SMTP_HOST = process.env.SMTP_HOST || 'smtp.gmail.com';
+    const SMTP_PORT = parseInt(process.env.SMTP_PORT || '587');
+    const SMTP_USER = process.env.SMTP_USER || '';
+    const SMTP_PASSWORD = process.env.SMTP_PASSWORD || '';
+    const EMAIL_FROM = process.env.EMAIL_FROM || 'noreply@finansee.com';
+    const COMPANY_NAME = process.env.COMPANY_NAME || 'FinanSee';
+
+    // Format message lines
+    const messageLines = data.message.split('\n')
+      .map(line => `<p style="margin: 4px 0; line-height: 1.6;">${line}</p>`)
+      .join('');
+
+    const mailOptions: any = {
+      from: EMAIL_FROM,
+      to: data.customerEmail,
+      subject: data.subject,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 24px; border-radius: 12px 12px 0 0; color: white;">
+            <h1 style="margin: 0; font-size: 24px;">📄 Devis Reçu</h1>
+            <p style="margin: 8px 0 0 0; opacity: 0.9;">Devis n° ${data.quoteNumber}</p>
+          </div>
+          
+          <div style="background-color: #f8f9fa; padding: 24px; border-radius: 0 0 12px 12px;">
+            <p style="margin: 0 0 16px 0; font-size: 16px;">Bonjour ${data.customerName},</p>
+            
+            <div style="background-color: white; padding: 16px; border-radius: 8px; margin-bottom: 16px; border-left: 4px solid #667eea;">
+              ${messageLines}
+            </div>
+
+            <div style="background-color: white; padding: 16px; border-radius: 8px; margin-bottom: 16px;">
+              <h3 style="color: #667eea; margin: 0 0 12px 0;">📊 Récapitulatif du Devis</h3>
+              <table style="width: 100%; border-collapse: collapse;">
+                <tr style="border-bottom: 1px solid #e0e0e0;">
+                  <td style="padding: 8px; font-weight: 600;">Montant HT</td>
+                  <td style="padding: 8px; text-align: right;">${new Intl.NumberFormat('fr-FR', { style: 'currency', currency: data.currency || 'EUR' }).format(data.totalHT)}</td>
+                </tr>
+                <tr style="border-bottom: 1px solid #e0e0e0;">
+                  <td style="padding: 8px;">TVA estimée</td>
+                  <td style="padding: 8px; text-align: right;">${new Intl.NumberFormat('fr-FR', { style: 'currency', currency: data.currency || 'EUR' }).format(data.totalTTC - data.totalHT)}</td>
+                </tr>
+                <tr style="background-color: #f0f4ff;">
+                  <td style="padding: 12px; font-weight: 700; color: #667eea;">Total TTC</td>
+                  <td style="padding: 12px; text-align: right; font-weight: 700; color: #667eea; font-size: 18px;">${new Intl.NumberFormat('fr-FR', { style: 'currency', currency: data.currency || 'EUR' }).format(data.totalTTC)}</td>
+                </tr>
+              </table>
+            </div>
+
+            <div style="background-color: #e7f3ff; padding: 12px; border-radius: 8px; margin-bottom: 16px; border-left: 4px solid #0084ff;">
+              <p style="margin: 0; color: #0066cc;"><strong>📎 Pièce jointe:</strong> Le document PDF du devis est joint à cet email.</p>
+            </div>
+
+            <p style="color: #666; font-size: 14px; margin: 16px 0 0 0;">Cordialement,<br><strong>${COMPANY_NAME}</strong></p>
+          </div>
+
+          <hr style="margin: 24px 0; border: none; border-top: 1px solid #e0e0e0;">
+          <p style="color: #999; font-size: 12px; text-align: center;">
+            ${COMPANY_NAME} - Plateforme SaaS de Gestion d'Entreprise avec IA<br>
+            Cet email a été envoyé automatiquement. Ne pas répondre à cet email.
+          </p>
+        </div>
+      `,
+    };
+
+    // Add attachments if PDF is provided
+    if (data.pdfBase64) {
+      mailOptions.attachments = [
+        {
+          filename: `devis-${data.quoteNumber}.pdf`,
+          content: Buffer.from(data.pdfBase64, 'base64'),
+          contentType: 'application/pdf'
+        }
+      ];
+    }
+
+    try {
+      if (!SMTP_USER || !SMTP_PASSWORD) {
+        logger.warn('Email service not configured. Skipping quote email send.');
+        logger.info('Quote email would be sent to:', data.customerEmail);
+        return;
+      }
+
+      const transporter = nodemailer.createTransport({
+        host: SMTP_HOST,
+        port: SMTP_PORT,
+        secure: SMTP_PORT === 465,
+        auth: {
+          user: SMTP_USER,
+          pass: SMTP_PASSWORD,
+        },
+      });
+
+      await transporter.sendMail(mailOptions);
+      logger.info(`Quote email sent to ${data.customerEmail} (Quote: ${data.quoteNumber})`);
+    } catch (error) {
+      logger.error('Error sending quote email:', error);
+      throw new Error('Failed to send quote email');
+    }
+  }
+}

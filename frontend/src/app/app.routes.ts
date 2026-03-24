@@ -97,6 +97,38 @@ export const routes: Routes = [
         }
       },
       {
+        path: 'products',
+        loadComponent: () => import('./features/products/products.component').then(m => m.ProductsComponent),
+        canActivate: [authGuard, rolePermissionGuard],
+        data: {
+          requiredPermission: 'canManageProducts'
+        }
+      },
+      {
+        path: 'suppliers',
+        loadComponent: () => import('./features/suppliers/suppliers.component').then(m => m.SuppliersComponent),
+        canActivate: [authGuard, rolePermissionGuard],
+        data: {
+          requiredPermission: 'canManageSuppliers'
+        }
+      },
+      {
+        path: 'customers',
+        loadComponent: () => import('./features/customers/customers.component').then(m => m.CustomersComponent),
+        canActivate: [authGuard, rolePermissionGuard],
+        data: {
+          requiredPermission: 'canManageCustomers'
+        }
+      },
+      {
+        path: 'quotes',
+        loadComponent: () => import('./features/quotes/quotes.component').then(m => m.QuotesComponent),
+        canActivate: [authGuard, rolePermissionGuard],
+        data: {
+          requiredPermission: 'canManageQuotes'
+        }
+      },
+      {
         path: 'settings/users',
         loadComponent: () => import('./features/settings/user-management/user-management.component').then(m => m.UserManagementComponent),
         canActivate: [authGuard, rolePermissionGuard],

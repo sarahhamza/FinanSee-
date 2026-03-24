@@ -367,6 +367,18 @@
   margin: 0;
 }
 
+.info-item a {
+  color: #0080ff;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  font-weight: 500;
+
+  &:hover {
+    text-decoration: underline;
+    color: #0066cc;
+  }
+}
+
 .badge {
   display: inline-block;
   padding: 0.25rem 0.75rem;

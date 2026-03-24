@@ -5,6 +5,8 @@ import { Role } from '../models/role.model';
 import { UserTenant } from '../models/user-tenant.model';
 import { logger } from '../utils/logger';
 import { EmailService } from './email.service';
+import { sequelize } from '../config/database';
+import { Op } from 'sequelize';
 
 export interface CreateJoinRequestData {
   userId: string;
@@ -23,35 +25,70 @@ export interface ReviewJoinRequestData {
 export class JoinRequestService {
   /**
    * Search for a tenant by SIRET number
+   * Handles SIRET with or without spaces (e.g., "85214785200025" or "852 147 852 00025")
    */
   static async searchTenantBySiret(siret: string) {
-    const tenant = await Tenant.findOne({
-      where: { siret },
-      attributes: ['id', 'name', 'siret', 'address', 'phone', 'email'],
-    });
+    try {
+      // Normalize SIRET by removing all spaces
+      const cleanedSiret = siret.replace(/\s/g, '');
 
-    if (!tenant) {
-      throw new Error('Tenant not found');
+      logger.info(`Searching for tenant with SIRET: ${cleanedSiret}`);
+
+      // Try direct search first (SIRET stored without spaces)
+      let tenant = await Tenant.findOne({
+        where: { siret: cleanedSiret },
+        attributes: ['id', 'name', 'siret', 'address', 'phone', 'email'],
+      });
+
+      // If not found, try with REPLACE function (in case SIRET has spaces)
+      if (!tenant) {
+        tenant = await Tenant.findOne({
+          where: sequelize.where(
+            sequelize.fn('REPLACE', sequelize.col('siret'), ' ', ''),
+            Op.eq,
+            cleanedSiret
+          ),
+          attributes: ['id', 'name', 'siret', 'address', 'phone', 'email'],
+        });
+      }
+
+      if (!tenant) {
+        logger.warn(`Tenant not found for SIRET: ${cleanedSiret}`);
+        throw new Error('Tenant not found');
+      }
+
+      logger.info(`Tenant found: ${tenant.id} - ${tenant.name}`);
+
+      // Get the Business Owner info
+      const ownerRelation = await UserTenant.findOne({
+        where: { tenantId: tenant.id },
+        include: [
+          { model: User, as: 'user', attributes: ['firstName', 'lastName'] },
+          { model: Role, as: 'role', where: { name: 'Business Owner' } },
+        ],
+        paranoid: true,
+      });
+
+      if (!ownerRelation) {
+        logger.warn(`No Business Owner found for tenant: ${tenant.id}`);
+      }
+
+      const result = {
+        tenant,
+        owner: ownerRelation?.user 
+          ? {
+              firstName: ownerRelation.user.firstName,
+              lastName: ownerRelation.user.lastName,
+            }
+          : null,
+      };
+
+      logger.info(`Search result: ${JSON.stringify(result)}`);
+      return result;
+    } catch (error: any) {
+      logger.error(`Error searching tenant by SIRET: ${error.message}`, error);
+      throw error;
     }
-
-    // Get the Business Owner info
-    const ownerRelation = await UserTenant.findOne({
-      where: { tenantId: tenant.id },
-      include: [
-        { model: User, as: 'user', attributes: ['firstName', 'lastName'] },
-        { model: Role, as: 'role', where: { name: 'Business Owner' } },
-      ],
-    });
-
-    return {
-      tenant,
-      owner: ownerRelation?.user 
-        ? {
-            firstName: ownerRelation.user.firstName,
-            lastName: ownerRelation.user.lastName,
-          }
-        : null,
-    };
   }
 
   /**
@@ -72,9 +109,10 @@ export class JoinRequestService {
       throw new Error('User not found');
     }
 
-    // Check if user is already a member of this tenant
+    // Check if user is already a member of this tenant (excluding soft-deleted records)
     const existingMembership = await UserTenant.findOne({
       where: { userId, tenantId },
+      paranoid: true, // Explicitly exclude soft-deleted records
     });
 
     if (existingMembership) {

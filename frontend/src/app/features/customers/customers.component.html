@@ -1,0 +1,171 @@
+<div class="p-6 bg-gray-50 min-h-screen">
+  <!-- Header -->
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-4xl font-bold text-gray-900">Gestion des Clients</h1>
+      <p class="text-gray-600 mt-2">{{ filteredCustomers.length }} client(s)</p>
+    </div>
+    <button
+      (click)="openForm()"
+      class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg flex items-center gap-2 transition transform hover:scale-105 active:scale-95"
+    >
+      <span class="material-icons">add</span>
+      Ajouter un Client
+    </button>
+  </div>
+
+  <!-- Filters Section -->
+  <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <!-- Search Input -->
+      <div>
+        <label class="block text-sm font-semibold text-gray-700 mb-2">Rechercher</label>
+        <input
+          type="text"
+          [(ngModel)]="searchTerm"
+          (ngModelChange)="applyFilters()"
+          placeholder="Nom, email, téléphone..."
+          class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+      </div>
+
+      <!-- Sector Filter -->
+      <div>
+        <label class="block text-sm font-semibold text-gray-700 mb-2">Secteur</label>
+        <select
+          [(ngModel)]="selectedSector"
+          (ngModelChange)="applyFilters()"
+          class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="">Tous les secteurs</option>
+          <option value="technology">Technologie</option>
+          <option value="retail">Retail</option>
+          <option value="manufacturing">Fabrication</option>
+          <option value="services">Services</option>
+          <option value="other">Autre</option>
+        </select>
+      </div>
+
+      <!-- Size Filter -->
+      <div>
+        <label class="block text-sm font-semibold text-gray-700 mb-2">Taille</label>
+        <select
+          [(ngModel)]="selectedSize"
+          (ngModelChange)="applyFilters()"
+          class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="">Toutes les tailles</option>
+          <option value="small">PME</option>
+          <option value="medium">ETI</option>
+          <option value="large">Grand Groupe</option>
+        </select>
+      </div>
+
+      <!-- Reset Button -->
+      <div class="flex items-end">
+        <button
+          (click)="resetFilters()"
+          class="w-full bg-gray-300 hover:bg-gray-400 text-gray-900 font-bold py-2 px-4 rounded-lg transition"
+        >
+          Réinitialiser Filtres
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Spinner -->
+  <div *ngIf="loading" class="flex justify-center items-center py-12">
+    <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-600"></div>
+  </div>
+
+  <!-- Customers Table -->
+  <div *ngIf="!loading" class="bg-white rounded-lg shadow-md overflow-hidden">
+    <table class="w-full">
+      <thead class="bg-gradient-to-r from-gray-100 to-gray-50">
+        <tr class="border-b border-gray-200">
+          <th class="text-left px-6 py-4 font-semibold text-gray-700">Nom</th>
+          <th class="text-left px-6 py-4 font-semibold text-gray-700">Email</th>
+          <th class="text-left px-6 py-4 font-semibold text-gray-700">Téléphone</th>
+          <th class="text-left px-6 py-4 font-semibold text-gray-700">Secteur</th>
+          <th class="text-left px-6 py-4 font-semibold text-gray-700">Taille</th>
+          <th class="text-left px-6 py-4 font-semibold text-gray-700">Délai Paiement</th>
+          <th class="text-center px-6 py-4 font-semibold text-gray-700">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          *ngFor="let customer of filteredCustomers"
+          class="border-b border-gray-200 hover:bg-blue-50 transition"
+        >
+          <td class="px-6 py-4">
+            <div class="flex items-center gap-2">
+              <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
+                <span class="text-blue-600 font-bold">{{ customer.name.charAt(0).toUpperCase() }}</span>
+              </div>
+              <span class="font-semibold text-gray-900">{{ customer.name }}</span>
+            </div>
+          </td>
+          <td class="px-6 py-4 text-gray-600">{{ customer.email }}</td>
+          <td class="px-6 py-4 text-gray-600">{{ customer.phone || '-' }}</td>
+          <td class="px-6 py-4">
+            <span *ngIf="customer.sector" class="inline-block bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full text-sm font-medium">
+              {{ getSectorLabel(customer.sector) }}
+            </span>
+            <span *ngIf="!customer.sector" class="text-gray-400">-</span>
+          </td>
+          <td class="px-6 py-4">
+            <span *ngIf="customer.companySize" class="inline-block bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-sm font-medium">
+              {{ getCompanySizeLabel(customer.companySize) }}
+            </span>
+            <span *ngIf="!customer.companySize" class="text-gray-400">-</span>
+          </td>
+          <td class="px-6 py-4">
+            <span class="inline-block bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
+              {{ customer.paymentTermsDays || 0 }} jours
+            </span>
+          </td>
+          <td class="px-6 py-4 text-center flex justify-center gap-3">
+            <button
+              (click)="openForm(customer)"
+              class="text-blue-600 hover:text-blue-900 hover:bg-blue-100 px-3 py-1 rounded transition flex items-center gap-1"
+              title="Modifier"
+            >
+              <span class="material-icons text-lg">edit</span>
+              Modifier
+            </button>
+            <button
+              (click)="deleteCustomer(customer.id, $event)"
+              class="text-red-600 hover:text-red-900 hover:bg-red-100 px-3 py-1 rounded transition flex items-center gap-1"
+              title="Supprimer"
+            >
+              <span class="material-icons text-lg">delete</span>
+              Supprimer
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Empty State -->
+    <div *ngIf="filteredCustomers.length === 0" class="p-12 text-center">
+      <div class="flex justify-center mb-4">
+        <span class="material-icons text-6xl text-gray-300">people</span>
+      </div>
+      <p class="text-gray-500 text-lg mb-4">Aucun client trouvé</p>
+      <button
+        (click)="openForm()"
+        class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition"
+      >
+        Créer le premier client
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <app-customer-form
+    *ngIf="showFormModal"
+    [customer]="editingCustomer"
+    (saved)="onCustomerSaved()"
+    (closed)="showFormModal = false"
+  ></app-customer-form>
+</div>

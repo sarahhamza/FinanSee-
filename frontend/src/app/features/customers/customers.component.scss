@@ -1,0 +1,169 @@
+// Customers Component Styles
+
+// Page Styling
+.min-h-screen {
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+}
+
+// Header Styling
+h1 {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+// Card Styles
+.bg-white {
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+  transition: box-shadow 0.3s ease;
+
+  &:hover {
+    box-shadow: 0 8px 12px rgba(0, 0, 0, 0.1);
+  }
+}
+
+// Table Styles
+table {
+  width: 100%;
+
+  thead {
+    background: linear-gradient(90deg, #f3f4f6 0%, #e5e7eb 100%);
+
+    th {
+      text-align: left;
+      padding: 1rem 1.5rem;
+      font-weight: 600;
+      color: #374151;
+      border-bottom: 2px solid #e5e7eb;
+    }
+  }
+
+  tbody {
+    tr {
+      border-bottom: 1px solid #e5e7eb;
+      transition: all 0.2s ease;
+
+      &:hover {
+        background-color: #f0f4ff;
+        transform: translateX(2px);
+      }
+
+      td {
+        padding: 1rem 1.5rem;
+        color: #4b5563;
+      }
+    }
+  }
+}
+
+// Badge Styles
+.bg-indigo-100,
+.bg-purple-100,
+.bg-green-100 {
+  border-radius: 9999px;
+  padding: 0.5rem 1rem;
+  font-weight: 500;
+  display: inline-block;
+  font-size: 0.875rem;
+}
+
+.text-indigo-800 {
+  color: #3730a3;
+}
+
+.text-purple-800 {
+  color: #6b21a8;
+}
+
+.text-green-800 {
+  color: #15803d;
+}
+
+// Avatar Circle
+.w-10 {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  color: #667eea;
+  background-color: #ede9fe;
+}
+
+// Action Buttons
+button {
+  transition: all 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  &.material-icons {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+// Material Icons
+.material-icons {
+  font-size: 1.25rem;
+  vertical-align: middle;
+  margin-right: 0.25rem;
+}
+
+// Loading Spinner
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+// Filter Section
+.border-gray-300 {
+  border-color: #d1d5db;
+
+  &:focus {
+    border-color: #3b82f6;
+    ring: 2px;
+    ring-color: #3b82f6;
+  }
+}
+
+// Empty State
+.text-gray-300 {
+  color: #d1d5db;
+}
+
+// Responsive Styling
+@media (max-width: 768px) {
+  table {
+    font-size: 0.875rem;
+
+    th,
+    td {
+      padding: 0.75rem;
+    }
+  }
+
+  .flex-col {
+    gap: 0.5rem;
+  }
+}
+
+// Gradient for main heading
+.text-4xl {
+  @media (max-width: 768px) {
+    font-size: 2rem;
+  }
+}

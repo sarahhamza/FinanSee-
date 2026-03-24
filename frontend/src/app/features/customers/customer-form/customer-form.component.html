@@ -1,0 +1,257 @@
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 modal-overlay">
+  <div class="bg-white rounded-lg shadow-xl modal-container max-w-2xl max-h-[90vh] overflow-y-auto">
+    <!-- Header -->
+    <div class="flex justify-between items-center p-6 border-b border-gray-200 sticky top-0 bg-white">
+      <h2 class="text-2xl font-bold text-gray-900">
+        {{ customer ? 'Modifier Client' : 'Ajouter un Client' }}
+      </h2>
+      <button
+        (click)="close()"
+        class="text-gray-400 hover:text-gray-600 text-3xl leading-none transition"
+      >
+        ×
+      </button>
+    </div>
+
+    <!-- Form Content -->
+    <form (ngSubmit)="submit()" class="p-6 space-y-6">
+      <!-- Section: Informations Générales -->
+      <div class="form-section">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+          <span class="material-icons text-blue-600">person</span>
+          Informations Générales
+        </h3>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">
+              Nom du Client <span class="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              [(ngModel)]="formData.name"
+              name="name"
+              placeholder="Nom complet du client"
+              class="form-input w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              required
+            />
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">
+              Email <span class="text-red-500">*</span>
+            </label>
+            <input
+              type="email"
+              [(ngModel)]="formData.email"
+              name="email"
+              placeholder="email@example.com"
+              class="form-input w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              required
+            />
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">
+              Téléphone
+            </label>
+            <input
+              type="tel"
+              [(ngModel)]="formData.phone"
+              name="phone"
+              placeholder="+33 1 23 45 67 89"
+              class="form-input w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">
+              Numéro de TVA
+            </label>
+            <input
+              type="text"
+              [(ngModel)]="formData.taxId"
+              name="taxId"
+              placeholder="FR xxxxxxxxxxxxxxxx"
+              class="form-input w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: Adresse -->
+      <div class="form-section border-t pt-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+          <span class="material-icons text-blue-600">location_on</span>
+          Adresse
+        </h3>
+
+        <div class="grid grid-cols-1 gap-4">
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">
+              Adresse
+            </label>
+            <input
+              type="text"
+              [(ngModel)]="formData.address"
+              name="address"
+              placeholder="123 rue de la Paix"
+              class="form-input w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">
+                Code Postal
+              </label>
+              <input
+                type="text"
+                [(ngModel)]="formData.postalCode"
+                name="postalCode"
+                placeholder="75000"
+                class="form-input w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">
+                Ville
+              </label>
+              <input
+                type="text"
+                [(ngModel)]="formData.city"
+                name="city"
+                placeholder="Paris"
+                class="form-input w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">
+                Pays
+              </label>
+              <input
+                type="text"
+                [(ngModel)]="formData.country"
+                name="country"
+                placeholder="France"
+                class="form-input w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: Entreprise -->
+      <div class="form-section border-t pt-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+          <span class="material-icons text-blue-600">business</span>
+          Informations Entreprise
+        </h3>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">
+              Secteur
+            </label>
+            <select
+              [(ngModel)]="formData.sector"
+              name="sector"
+              class="form-select w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value="">-- Sélectionner --</option>
+              <option value="technology">Technologie</option>
+              <option value="retail">Retail</option>
+              <option value="manufacturing">Fabrication</option>
+              <option value="services">Services</option>
+              <option value="other">Autre</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">
+              Taille de l'Entreprise
+            </label>
+            <select
+              [(ngModel)]="formData.companySize"
+              name="companySize"
+              class="form-select w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value="">-- Sélectionner --</option>
+              <option value="small">PME (1-50)</option>
+              <option value="medium">ETI (51-250)</option>
+              <option value="large">Grand Groupe (+ 250)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: Conditions de Paiement -->
+      <div class="form-section border-t pt-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+          <span class="material-icons text-blue-600">payment</span>
+          Conditions de Paiement
+        </h3>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">
+              Délai de Paiement (jours)
+            </label>
+            <input
+              type="number"
+              [(ngModel)]="formData.paymentTermsDays"
+              name="paymentTermsDays"
+              placeholder="30"
+              class="form-input w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              value="30"
+            />
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">
+              Limite de Crédit
+            </label>
+            <input
+              type="number"
+              [(ngModel)]="formData.creditLimit"
+              name="creditLimit"
+              placeholder="0.00"
+              step="0.01"
+              class="form-input w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <label class="block text-sm font-semibold text-gray-700 mb-2">
+            Méthodes de Paiement Acceptées
+          </label>
+          <input
+            type="text"
+            [(ngModel)]="formData.paymentMethods"
+            name="paymentMethods"
+            placeholder="virement, chèque, carte, espèces..."
+            class="form-input w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          />
+        </div>
+      </div>
+
+      <!-- Form Actions -->
+      <div class="border-t pt-6 flex gap-3">
+        <button
+          type="submit"
+          class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition transform hover:scale-105 active:scale-95"
+        >
+          {{ customer ? '✓ Mettre à Jour' : '+ Créer le Client' }}
+        </button>
+        <button
+          type="button"
+          (click)="close()"
+          class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-900 font-bold py-3 px-4 rounded-lg transition"
+        >
+          Annuler
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

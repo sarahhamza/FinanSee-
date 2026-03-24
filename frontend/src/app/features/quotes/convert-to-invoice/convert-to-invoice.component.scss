@@ -1,0 +1,51 @@
+// Convert to Invoice Component Styles - Reuse send-email modal styles
+
+.modal-container {
+  max-width: 28rem;
+}
+
+.warning-section {
+  background-color: #fef3c7;
+  border: 1px solid #fcd34d;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin: 1rem 0;
+
+  p {
+    margin: 0 0 0.5rem;
+    font-weight: 600;
+    color: #92400e;
+
+    &.warning-icon {
+      font-size: 1.25rem;
+    }
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 1.25rem;
+
+    li {
+      margin-bottom: 0.5rem;
+      color: #a16207;
+      font-size: 0.875rem;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+  }
+}
+
+.info-section {
+  background-color: #f3f4f6;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  font-size: 0.875rem;
+  color: #6b7280;
+
+  &::before {
+    content: 'ℹ️ ';
+    margin-right: 0.5rem;
+  }
+}

@@ -44,9 +44,10 @@ export class TenantService {
    * Load user's tenants
    */
   loadUserTenants(): Observable<UserTenant[]> {
+    console.log('[TenantService] Loading user tenants...');
     return this.http.get<UserTenant[]>(`${this.apiUrl}`).pipe(
       tap(tenants => {
-        console.log('Loaded tenants for current user:', tenants);
+        console.log('[TenantService] Loaded tenants for current user:', tenants);
         this.userTenantsSubject.next(tenants);
         
         // Set current tenant if none is set
@@ -55,7 +56,12 @@ export class TenantService {
           const tenant = savedTenantId 
             ? tenants.find(t => t.tenantId === savedTenantId) || tenants[0]
             : tenants[0];
+          console.log('[TenantService] Setting current tenant:', tenant);
           this.setCurrentTenant(tenant);
+        } else if (tenants.length === 0) {
+          console.warn('[TenantService] No tenants found for this user');
+        } else {
+          console.log('[TenantService] Current tenant already set:', this.currentTenantSubject.value);
         }
       })
     );
@@ -65,6 +71,7 @@ export class TenantService {
    * Set current tenant
    */
   setCurrentTenant(tenant: UserTenant): void {
+    console.log('[TenantService] Setting current tenant to:', tenant);
     this.currentTenantSubject.next(tenant);
     localStorage.setItem('currentTenantId', tenant.tenantId);
   }

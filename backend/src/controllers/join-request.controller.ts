@@ -9,14 +9,24 @@ export class JoinRequestController {
    */
   static async searchTenant(req: Request, res: Response, next: NextFunction) {
     try {
-      const { siret } = req.body;
+      let { siret } = req.body;
 
-      if (!siret || siret.length !== 14) {
+      if (!siret) {
+        return res.status(400).json({ error: 'SIRET number is required' });
+      }
+
+      // Clean SIRET: remove spaces and non-digit characters
+      const cleanedSiret = siret.replace(/\D/g, '');
+
+      logger.info(`Search tenant request: raw="${siret}", cleaned="${cleanedSiret}"`);
+
+      if (cleanedSiret.length !== 14) {
         return res.status(400).json({ error: 'Valid SIRET number (14 digits) is required' });
       }
 
-      const result = await JoinRequestService.searchTenantBySiret(siret);
+      const result = await JoinRequestService.searchTenantBySiret(cleanedSiret);
 
+      logger.info(`Search tenant success: ${result.tenant.id}`);
       return res.status(200).json(result);
     } catch (error: any) {
       logger.error('Search tenant error:', error);

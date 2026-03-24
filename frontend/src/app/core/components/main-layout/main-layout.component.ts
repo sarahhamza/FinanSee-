@@ -71,7 +71,14 @@ export class MainLayoutComponent implements OnInit {
   }
 
   loadTenants(): void {
-    this.tenantService.loadUserTenants();
+    this.tenantService.loadUserTenants().subscribe({
+      next: (tenants) => {
+        console.log('Tenants loaded and currentTenantId set in localStorage');
+      },
+      error: (error) => {
+        console.error('Error loading tenants:', error);
+      }
+    });
   }
 
   checkUserRole(): void {

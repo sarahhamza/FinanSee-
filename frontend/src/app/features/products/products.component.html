@@ -1,0 +1,154 @@
+<div class="container mx-auto px-4 py-8">
+  <div class="flex justify-between items-center mb-6">
+    <h1 class="text-3xl font-bold">Produits</h1>
+    <div class="space-x-2">
+      <button
+        (click)="openImportModal()"
+        class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition">
+        📥 Importer
+      </button>
+      <button
+        (click)="openForm()"
+        class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">
+        ➕ Nouveau
+      </button>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="error" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+    {{ error }}
+  </div>
+
+  <!-- Filters -->
+  <div class="bg-white rounded shadow p-4 mb-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-sm font-medium mb-2">Rechercher</label>
+        <input
+          type="text"
+          [(ngModel)]="searchTerm"
+          (ngModelChange)="onSearchChange()"
+          placeholder="Nom, SKU, description..."
+          class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-blue-500">
+      </div>
+      <div>
+        <label class="block text-sm font-medium mb-2">Catégorie</label>
+        <select
+          [(ngModel)]="selectedCategory"
+          (ngModelChange)="onCategoryChange()"
+          class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-blue-500">
+          <option value="">Toutes les catégories</option>
+          <option *ngFor="let cat of categories" [value]="cat">{{ cat }}</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Products Table -->
+  <div class="bg-white rounded shadow overflow-x-auto">
+    <table class="min-w-full">
+      <thead class="bg-gray-100 border-b">
+        <tr>
+          <th class="px-6 py-3 text-left text-sm font-semibold">Nom</th>
+          <th class="px-6 py-3 text-left text-sm font-semibold">SKU</th>
+          <th class="px-6 py-3 text-left text-sm font-semibold">Catégorie</th>
+          <th class="px-6 py-3 text-left text-sm font-semibold">Prix HT</th>
+          <th class="px-6 py-3 text-left text-sm font-semibold">TVA</th>
+          <th class="px-6 py-3 text-left text-sm font-semibold">Stock</th>
+          <th class="px-6 py-3 text-left text-sm font-semibold">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let product of filteredProducts" class="border-b hover:bg-gray-50">
+          <td class="px-6 py-3 text-sm">
+            <div class="font-medium">{{ product.name }}</div>
+            <div class="text-gray-600 text-xs">{{ product.description }}</div>
+          </td>
+          <td class="px-6 py-3 text-sm">{{ product.sku || '-' }}</td>
+          <td class="px-6 py-3 text-sm">{{ product.category }}</td>
+          <td class="px-6 py-3 text-sm">{{ formatPrice(product.priceHT) }}</td>
+          <td class="px-6 py-3 text-sm">{{ product.vatRate }}%</td>
+          <td class="px-6 py-3 text-sm">{{ product.quantity || '-' }}</td>
+          <td class="px-6 py-3 text-sm space-x-2">
+            <button
+              (click)="openForm(product)"
+              class="text-blue-600 hover:text-blue-800 text-sm">
+              ✏️
+            </button>
+            <button
+              (click)="deleteProduct(product, $event)"
+              class="text-red-600 hover:text-red-800 text-sm">
+              🗑️
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="filteredProducts.length === 0" class="border-b">
+          <td colspan="7" class="px-6 py-8 text-center text-gray-500">
+            Aucun produit trouvé
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Product Form Modal -->
+  <div *ngIf="showForm" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded shadow-lg w-full max-w-2xl mx-4">
+      <div class="flex justify-between items-center p-6 border-b">
+        <h2 class="text-xl font-bold">{{ editingProduct ? 'Modifier' : 'Nouveau' }} Produit</h2>
+        <button (click)="closeForm()" class="text-gray-500 hover:text-gray-700">✕</button>
+      </div>
+      <app-product-form
+        [product]="editingProduct"
+        (saved)="onProductSaved($event)"
+        (cancelled)="closeForm()">
+      </app-product-form>
+    </div>
+  </div>
+
+  <!-- Import Modal -->
+  <div *ngIf="showImportModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded shadow-lg w-full max-w-md mx-4">
+      <div class="flex justify-between items-center p-6 border-b">
+        <h2 class="text-xl font-bold">Importer des Produits</h2>
+        <button (click)="closeImportModal()" class="text-gray-500 hover:text-gray-700">✕</button>
+      </div>
+      <div class="p-6">
+        <div class="mb-4">
+          <label class="block text-sm font-medium mb-2">Fichier CSV ou TSV</label>
+          <input
+            type="file"
+            (change)="onFileSelected($event)"
+            accept=".csv,.tsv,.xlsx"
+            class="w-full px-3 py-2 border border-gray-300 rounded">
+          <p class="text-xs text-gray-500 mt-2">
+            Formats supportés: CSV, TSV, Excel (converti en TSV)
+          </p>
+        </div>
+        <div class="mb-4 text-sm text-gray-600">
+          <p class="font-medium mb-2">Colonnes requises:</p>
+          <ul class="list-disc list-inside space-y-1">
+            <li>Name (Nom)</li>
+            <li>Category (Catégorie)</li>
+            <li>Price HT (Prix HT)</li>
+            <li>VAT Rate (Taux TVA)</li>
+          </ul>
+        </div>
+        <div class="flex space-x-2 justify-end">
+          <button
+            (click)="closeImportModal()"
+            class="px-4 py-2 border border-gray-300 rounded hover:bg-gray-50 transition">
+            Annuler
+          </button>
+          <button
+            (click)="importProducts()"
+            [disabled]="!importFile"
+            class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition disabled:opacity-50">
+            Importer
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

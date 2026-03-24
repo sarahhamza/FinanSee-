@@ -39,6 +39,14 @@ export interface MenuPermissions {
   canViewClients: boolean;
   canManageClients: boolean;
   
+  // Gestion des produits et fournisseurs
+  canManageProducts: boolean;
+  canManageSuppliers: boolean;
+  canImportProducts: boolean;
+  canImportSuppliers: boolean;
+  canManageCustomers: boolean;
+  canImportCustomers: boolean;
+  
   // Analyses et rapports
   canViewReports: boolean;
   canViewFinancialReports: boolean;
@@ -99,7 +107,13 @@ export class RolePermissionsService {
       canDeleteCompany: false,
       isPlatformAdmin: false,
       canManageTenants: false,
-      canViewLogs: false
+      canViewLogs: false,
+      canManageProducts: false,
+      canManageSuppliers: false,
+      canImportProducts: false,
+      canImportSuppliers: false,
+      canManageCustomers: false,
+      canImportCustomers: false
     },
     
     // TEAM MEMBER - Accès de base, consultation, collaboration, pas d'admin
@@ -133,7 +147,13 @@ export class RolePermissionsService {
       canDeleteCompany: false,
       isPlatformAdmin: false,
       canManageTenants: false,
-      canViewLogs: false
+      canViewLogs: false,
+      canManageProducts: false,
+      canManageSuppliers: false,
+      canImportProducts: false,
+      canImportSuppliers: false,
+      canManageCustomers: false,
+      canImportCustomers: false
     },
     
     // ACCOUNTANT
@@ -167,7 +187,13 @@ export class RolePermissionsService {
       canDeleteCompany: false,
       isPlatformAdmin: false,
       canManageTenants: false,
-      canViewLogs: false
+      canViewLogs: false,
+      canManageProducts: true,
+      canManageSuppliers: true,
+      canImportProducts: true,
+      canImportSuppliers: true,
+      canManageCustomers: true,
+      canImportCustomers: true
     },
     
     // BUSINESS ADMIN
@@ -198,6 +224,12 @@ export class RolePermissionsService {
       canManageTasks: true,
       canAccessSettings: true,
       canConfigureCompany: false,
+      canManageProducts: true,
+      canManageSuppliers: true,
+      canImportProducts: true,
+      canImportSuppliers: true,
+      canManageCustomers: true,
+      canImportCustomers: true,
       canDeleteCompany: false,
       isPlatformAdmin: false,
       canManageTenants: false,
@@ -235,7 +267,13 @@ export class RolePermissionsService {
       canDeleteCompany: true,
       isPlatformAdmin: false,
       canManageTenants: false,
-      canViewLogs: false
+      canViewLogs: false,
+      canManageProducts: true,
+      canManageSuppliers: true,
+      canImportProducts: true,
+      canImportSuppliers: true,
+      canManageCustomers: true,
+      canImportCustomers: true
     },
     
     // PLATFORM ADMIN
@@ -269,7 +307,13 @@ export class RolePermissionsService {
       canDeleteCompany: true,
       isPlatformAdmin: true,
       canManageTenants: true,
-      canViewLogs: true
+      canViewLogs: true,
+      canManageProducts: true,
+      canManageSuppliers: true,
+      canImportProducts: true,
+      canImportSuppliers: true,
+      canManageCustomers: true,
+      canImportCustomers: true
     }
   };
 
@@ -371,17 +415,21 @@ export class RolePermissionsService {
       });
 
       // Factures et Devis (Accountant, Business Admin, Business Owner)
-      if (permissions.canManageInvoices) {
-        menu.push({
-          label: 'Factures',
-          icon: 'receipt_long',
-          route: '/invoices'
-        });
-        menu.push({
-          label: 'Devis',
-          icon: 'description',
-          route: '/quotes'
-        });
+      if (permissions.canManageInvoices || permissions.canManageQuotes) {
+        if (permissions.canManageInvoices) {
+          menu.push({
+            label: 'Factures',
+            icon: 'receipt_long',
+            route: '/invoices'
+          });
+        }
+        if (permissions.canManageQuotes) {
+          menu.push({
+            label: 'Devis',
+            icon: 'description',
+            route: '/quotes'
+          });
+        }
       }
 
       // Dépenses
@@ -404,13 +452,13 @@ export class RolePermissionsService {
         menu.push({
           label: 'Clients',
           icon: 'business',
-          route: '/clients'
+          route: '/customers'
         });
       } else if (permissions.canViewClients) {
         menu.push({
           label: 'Clients',
           icon: 'business',
-          route: '/clients/view'
+          route: '/customers'
         });
       }
 
@@ -453,6 +501,40 @@ export class RolePermissionsService {
           label: 'Rôles personnalisés',
           icon: 'shield',
           route: '/settings/roles'
+        });
+      }
+    }
+
+    // Section Catalogue (Accountant et +)
+    if (permissions.canManageProducts || permissions.canManageSuppliers || permissions.canManageCustomers) {
+      menu.push({
+        label: '',
+        icon: '',
+        divider: true,
+        dividerLabel: 'Catalogue'
+      });
+
+      if (permissions.canManageProducts) {
+        menu.push({
+          label: 'Produits',
+          icon: 'shopping_bag',
+          route: '/products'
+        });
+      }
+
+      if (permissions.canManageSuppliers) {
+        menu.push({
+          label: 'Fournisseurs',
+          icon: 'supervised_user_circle',
+          route: '/suppliers'
+        });
+      }
+
+      if (permissions.canManageCustomers) {
+        menu.push({
+          label: 'Clients',
+          icon: 'person_add',
+          route: '/customers'
         });
       }
     }

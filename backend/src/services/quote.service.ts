@@ -1,0 +1,505 @@
+import { sequelize } from '../config/database';
+import { Quote, QuoteItem, Invoice, InvoiceItem, Customer } from '../models';
+import { logger } from '../utils/logger';
+import { v4 as uuidv4 } from 'uuid';
+import { Op } from 'sequelize';
+
+interface QuoteItemInput {
+  productId?: string;
+  description: string;
+  quantity: number;
+  unit?: string;
+  priceHT: number;
+  vatRate?: number;
+}
+
+interface CreateQuoteDTO {
+  customerId: string;
+  validUntilDate: Date;
+  items: QuoteItemInput[];
+  notes?: string;
+  internalNotes?: string;
+}
+
+interface UpdateQuoteDTO {
+  validUntilDate?: Date;
+  items?: QuoteItemInput[];
+  notes?: string;
+  internalNotes?: string;
+}
+
+class QuoteService {
+  /**
+   * Generate unique quote number for tenant
+   */
+  async generateQuoteNumber(tenantId: string): Promise<string> {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+
+    // Count quotes for this tenant this month
+    const count = await Quote.count({
+      where: {
+        tenantId,
+        createdAt: {
+          [Op.gte]: new Date(year, today.getMonth(), 1),
+          [Op.lt]: new Date(year, today.getMonth() + 1, 1),
+        },
+      },
+    });
+
+    const sequenceNumber = String(count + 1).padStart(4, '0');
+    return `DEV-${year}-${month}-${sequenceNumber}`;
+  }
+
+  /**
+   * Get all quotes for tenant with filters
+   */
+  async getTenantQuotes(
+    tenantId: string,
+    filters?: {
+      customerId?: string;
+      status?: string;
+      search?: string;
+      startDate?: Date;
+      endDate?: Date;
+    }
+  ) {
+    try {
+      const where: any = { tenantId };
+
+      if (filters?.customerId) {
+        where.customerId = filters.customerId;
+      }
+
+      if (filters?.status) {
+        where.status = filters.status;
+      }
+
+      if (filters?.startDate || filters?.endDate) {
+        where.issueDate = {};
+        if (filters.startDate) where.issueDate[Op.gte] = filters.startDate;
+        if (filters.endDate) where.issueDate[Op.lte] = filters.endDate;
+      }
+
+      if (filters?.search) {
+        where[Op.or] = [
+          { quoteNumber: { [Op.iLike]: `%${filters.search}%` } },
+          // Add search in customer name via include
+        ];
+      }
+
+      const quotes = await Quote.findAll({
+        where,
+        include: [
+          { model: Customer, as: 'customer', attributes: ['id', 'name', 'email'] },
+          { model: QuoteItem, as: 'quoteItems' },
+        ],
+        order: [['createdAt', 'DESC']],
+      });
+
+      return quotes;
+    } catch (error) {
+      logger.error('Error getting tenant quotes:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get quote by ID
+   */
+  async getQuoteById(quoteId: string, tenantId: string) {
+    try {
+      const quote = await Quote.findOne({
+        where: { id: quoteId, tenantId },
+        include: [
+          { model: Customer, as: 'customer' },
+          { model: QuoteItem, as: 'quoteItems' },
+        ],
+      });
+
+      return quote;
+    } catch (error) {
+      logger.error('Error getting quote:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Create new quote
+   */
+  async createQuote(tenantId: string, userId: string, data: CreateQuoteDTO) {
+    const transaction = await sequelize.transaction();
+
+    try {
+      // Generate quote number
+      const quoteNumber = await this.generateQuoteNumber(tenantId);
+
+      // Calculate totals
+      let totalHT = 0;
+      const itemsWithTotals = data.items.map((item) => {
+        const itemTotal = Number(item.quantity) * Number(item.priceHT);
+        totalHT += itemTotal;
+        return {
+          ...item,
+          totalHT: itemTotal,
+        };
+      });
+
+      // Calculate total TTC (with VAT)
+      let totalTTC = 0;
+      itemsWithTotals.forEach((item) => {
+        const vatRate = item.vatRate || 20;
+        const vat = item.totalHT * (vatRate / 100);
+        totalTTC += item.totalHT + vat;
+      });
+
+      // Create quote
+      const quote = await Quote.create(
+        {
+          id: uuidv4(),
+          tenantId,
+          customerId: data.customerId,
+          quoteNumber,
+          status: 'draft',
+          issueDate: new Date(),
+          validUntilDate: data.validUntilDate,
+          totalHT: parseFloat(totalHT.toFixed(2)),
+          totalTTC: parseFloat(totalTTC.toFixed(2)),
+          notes: data.notes,
+          internalNotes: data.internalNotes,
+          createdBy: userId,
+          currency: 'EUR',
+        },
+        { transaction }
+      );
+
+      // Create quote items
+      for (const item of itemsWithTotals) {
+        await QuoteItem.create(
+          {
+            id: uuidv4(),
+            quoteId: quote.id,
+            productId: item.productId || undefined, // Convert empty string to undefined
+            description: item.description,
+            quantity: item.quantity,
+            unit: item.unit || 'unit',
+            priceHT: item.priceHT,
+            vatRate: item.vatRate || 20,
+            totalHT: item.totalHT,
+          },
+          { transaction }
+        );
+      }
+
+      await transaction.commit();
+
+      // Reload with associations
+      return this.getQuoteById(quote.id, tenantId);
+    } catch (error) {
+      await transaction.rollback();
+      logger.error('Error creating quote:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Update quote (only draft quotes)
+   */
+  async updateQuote(quoteId: string, tenantId: string, userId: string, data: UpdateQuoteDTO) {
+    const transaction = await sequelize.transaction();
+
+    try {
+      const quote = await Quote.findOne({
+        where: { id: quoteId, tenantId },
+        transaction,
+      });
+
+      if (!quote) {
+        throw new Error('Quote not found');
+      }
+
+      if (quote.status !== 'draft') {
+        throw new Error('Only draft quotes can be modified');
+      }
+
+      // Update quote fields
+      const updates: any = {
+        updatedBy: userId,
+      };
+
+      if (data.validUntilDate) updates.validUntilDate = data.validUntilDate;
+      if (data.notes !== undefined) updates.notes = data.notes;
+      if (data.internalNotes !== undefined) updates.internalNotes = data.internalNotes;
+
+      // Update items if provided
+      if (data.items) {
+        // Delete existing items
+        await QuoteItem.destroy({ where: { quoteId }, transaction });
+
+        // Calculate new totals
+        let totalHT = 0;
+        const itemsWithTotals = data.items.map((item) => {
+          const itemTotal = Number(item.quantity) * Number(item.priceHT);
+          totalHT += itemTotal;
+          return {
+            ...item,
+            totalHT: itemTotal,
+          };
+        });
+
+        // Calculate total TTC
+        let totalTTC = 0;
+        itemsWithTotals.forEach((item) => {
+          const vatRate = item.vatRate || 20;
+          const vat = item.totalHT * (vatRate / 100);
+          totalTTC += item.totalHT + vat;
+        });
+
+        // Update totals
+        updates.totalHT = parseFloat(totalHT.toFixed(2));
+        updates.totalTTC = parseFloat(totalTTC.toFixed(2));
+
+        // Create new items
+        for (const item of itemsWithTotals) {
+          await QuoteItem.create(
+            {
+              id: uuidv4(),
+              quoteId,
+              productId: item.productId || undefined, // Convert empty string to undefined
+              description: item.description,
+              quantity: item.quantity,
+              unit: item.unit || 'unit',
+              priceHT: item.priceHT,
+              vatRate: item.vatRate || 20,
+              totalHT: item.totalHT,
+            },
+            { transaction }
+          );
+        }
+      }
+
+      await quote.update(updates, { transaction });
+      await transaction.commit();
+
+      return this.getQuoteById(quoteId, tenantId);
+    } catch (error) {
+      await transaction.rollback();
+      logger.error('Error updating quote:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Confirm quote (change status from draft to confirmed)
+   */
+  async confirmQuote(quoteId: string, tenantId: string, userId: string) {
+    try {
+      const quote = await Quote.findOne({
+        where: { id: quoteId, tenantId },
+      });
+
+      if (!quote) {
+        throw new Error('Quote not found');
+      }
+
+      if (quote.status !== 'draft') {
+        throw new Error('Only draft quotes can be confirmed');
+      }
+
+      await quote.update({
+        status: 'confirmed',
+        updatedBy: userId,
+      });
+
+      return this.getQuoteById(quoteId, tenantId);
+    } catch (error) {
+      logger.error('Error confirming quote:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Mark quote as sent
+   */
+  async markQuoteAsSent(quoteId: string, tenantId: string, userId: string) {
+    try {
+      const quote = await Quote.findOne({
+        where: { id: quoteId, tenantId },
+      });
+
+      if (!quote) {
+        throw new Error('Quote not found');
+      }
+
+      await quote.update({
+        status: 'sent',
+        sentAt: new Date(),
+        sentBy: userId,
+        updatedBy: userId,
+      });
+
+      return this.getQuoteById(quoteId, tenantId);
+    } catch (error) {
+      logger.error('Error marking quote as sent:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Convert quote to invoice
+   */
+  async convertToInvoice(quoteId: string, tenantId: string, userId: string) {
+    const transaction = await sequelize.transaction();
+
+    try {
+      const quote = await Quote.findOne({
+        where: { id: quoteId, tenantId },
+        include: [{ model: QuoteItem, as: 'quoteItems' }],
+        transaction,
+      });
+
+      if (!quote) {
+        throw new Error('Quote not found');
+      }
+
+      if (quote.status !== 'confirmed') {
+        throw new Error('Only confirmed quotes can be converted to invoice');
+      }
+
+      // Check if already converted
+      if (quote.convertedToInvoiceId) {
+        const invoice = await Invoice.findOne({
+          where: { id: quote.convertedToInvoiceId },
+        });
+        if (invoice) {
+          return invoice;
+        }
+      }
+
+      // Generate invoice number
+      const invoiceNumber = await this.generateInvoiceNumber(tenantId);
+
+      // Calculate due date (today + 30 days by default, or based on customer payment terms)
+      const today = new Date();
+      const dueDate = new Date(today.setDate(today.getDate() + 30));
+
+      // Create invoice
+      const invoice = await Invoice.create(
+        {
+          id: uuidv4(),
+          tenantId,
+          customerId: quote.customerId,
+          invoiceNumber,
+          status: 'draft',
+          issueDate: new Date(),
+          dueDate,
+          currency: quote.currency,
+          totalHT: quote.totalHT,
+          totalTTC: quote.totalTTC,
+          amountPaid: 0,
+          notes: quote.notes,
+          internalNotes: quote.internalNotes,
+          createdBy: userId,
+          quoteId: quote.id,
+        },
+        { transaction }
+      );
+
+      // Create invoice items from quote items
+      const quoteItems = quote.quoteItems || [];
+      for (const quoteItem of quoteItems) {
+        await InvoiceItem.create(
+          {
+            id: uuidv4(),
+            invoiceId: invoice.id,
+            quoteItemId: quoteItem.id,
+            productId: quoteItem.productId,
+            description: quoteItem.description,
+            quantity: quoteItem.quantity,
+            unit: quoteItem.unit,
+            priceHT: quoteItem.priceHT,
+            vatRate: quoteItem.vatRate,
+            totalHT: quoteItem.totalHT,
+          },
+          { transaction }
+        );
+      }
+
+      // Update quote with converted invoice reference
+      await quote.update(
+        {
+          convertedToInvoiceId: invoice.id,
+          updatedBy: userId,
+        },
+        { transaction }
+      );
+
+      await transaction.commit();
+
+      return invoice;
+    } catch (error) {
+      await transaction.rollback();
+      logger.error('Error converting quote to invoice:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Delete quote (only draft)
+   */
+  async deleteQuote(quoteId: string, tenantId: string) {
+    const transaction = await sequelize.transaction();
+
+    try {
+      const quote = await Quote.findOne({
+        where: { id: quoteId, tenantId },
+        transaction,
+      });
+
+      if (!quote) {
+        throw new Error('Quote not found');
+      }
+
+      if (quote.status !== 'draft') {
+        throw new Error('Only draft quotes can be deleted');
+      }
+
+      // Delete items first
+      await QuoteItem.destroy({ where: { quoteId }, transaction });
+
+      // Delete quote
+      await quote.destroy({ transaction });
+
+      await transaction.commit();
+    } catch (error) {
+      await transaction.rollback();
+      logger.error('Error deleting quote:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Generate unique invoice number
+   */
+  private async generateInvoiceNumber(tenantId: string): Promise<string> {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+
+    const count = await Invoice.count({
+      where: {
+        tenantId,
+        createdAt: {
+          [Op.gte]: new Date(year, today.getMonth(), 1),
+          [Op.lt]: new Date(year, today.getMonth() + 1, 1),
+        },
+      },
+    });
+
+    const sequenceNumber = String(count + 1).padStart(4, '0');
+    return `INV-${year}-${month}-${sequenceNumber}`;
+  }
+}
+
+export default new QuoteService();

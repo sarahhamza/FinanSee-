@@ -16,6 +16,10 @@ import invitationRoutes from './routes/invitation.routes';
 import joinRequestRoutes from './routes/join-request.routes';
 import taxRateRoutes from './routes/tax-rate.routes';
 import customRoleRoutes from './routes/custom-role.routes';
+import productRoutes from './routes/product.routes';
+import supplierRoutes from './routes/supplier.routes';
+import customerRoutes from './routes/customer.routes';
+import quoteRoutes from './routes/quote.routes';
 
 // Load environment variables
 dotenv.config();
@@ -51,6 +55,10 @@ app.use(`${API_PREFIX}/invitations`, invitationRoutes);
 app.use(`${API_PREFIX}/join-requests`, joinRequestRoutes);
 app.use(`${API_PREFIX}/tax-rates`, taxRateRoutes);
 app.use(`${API_PREFIX}/custom-roles`, customRoleRoutes);
+app.use(`${API_PREFIX}/products`, productRoutes);
+app.use(`${API_PREFIX}/suppliers`, supplierRoutes);
+app.use(`${API_PREFIX}/customers`, customerRoutes);
+app.use(`${API_PREFIX}/quotes`, quoteRoutes);
 
 // 404 handler
 app.use((_req: Request, res: Response) => {

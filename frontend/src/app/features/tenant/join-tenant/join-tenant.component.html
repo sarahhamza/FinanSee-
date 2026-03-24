@@ -121,6 +121,23 @@
             <p>{{ tenantResult.tenant.address }}</p>
           </div>
         </div>
+        
+        <div class="info-item" *ngIf="tenantResult.tenant.email">
+          <span class="material-symbols-outlined">email</span>
+          <div>
+            <strong>Email</strong>
+            <p><a href="mailto:{{ tenantResult.tenant.email }}">{{ tenantResult.tenant.email }}</a></p>
+          </div>
+        </div>
+
+        <div class="info-item" *ngIf="tenantResult.tenant.phone">
+          <span class="material-symbols-outlined">phone</span>
+          <div>
+            <strong>Téléphone</strong>
+            <p><a href="tel:{{ tenantResult.tenant.phone }}">{{ tenantResult.tenant.phone }}</a></p>
+          </div>
+        </div>
+
         <div class="info-item" *ngIf="tenantResult.owner">
           <span class="material-symbols-outlined">person</span>
           <div>

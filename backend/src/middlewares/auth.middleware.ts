@@ -14,6 +14,7 @@ declare global {
 export const authMiddleware = (req: Request, res: Response, next: NextFunction) => {
   try {
     const authHeader = req.headers.authorization;
+    const tenantIdHeader = req.headers['x-tenant-id'];
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return res.status(401).json({ error: 'No token provided' });
@@ -23,7 +24,18 @@ export const authMiddleware = (req: Request, res: Response, next: NextFunction) 
     
     try {
       const payload = verifyToken(token);
+      
+      // Add tenant ID from header if provided
+      if (tenantIdHeader && typeof tenantIdHeader === 'string') {
+        payload.currentTenantId = tenantIdHeader;
+      }
+      
       req.user = payload;
+      
+      // Set userId and tenantId on request for controller use
+      (req as any).userId = payload.userId;
+      (req as any).tenantId = payload.currentTenantId || payload.tenantId;
+      
       return next();
     } catch (error) {
       logger.error('Token verification failed:', error);
