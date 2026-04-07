@@ -7,7 +7,7 @@
           <h1 class="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
             Gestion des Devis
           </h1>
-          <p class="mt-2 text-sm text-gray-600">{{ filteredQuotes.length }} devis{{ filteredQuotes.length !== 1 ? 's' : '' }} disponible{{ filteredQuotes.length !== 1 ? 's' : '' }}</p>
+          <p class="mt-2 text-sm text-gray-600">{{ filteredQuotes.length }} devis  disponible{{ filteredQuotes.length !== 1 ? 's' : '' }}</p>
         </div>
         <button
           (click)="openCreateForm()"
@@ -198,6 +198,17 @@
           >
             <span class="material-symbols-outlined text-base mr-1">transform</span>
             <span class="hidden sm:inline">Convertir</span>
+          </button>
+
+          <!-- Archive button -->
+          <button
+            *ngIf="quote.status === 'confirmed'"
+            (click)="archiveQuote(quote, $event)"
+            class="flex-1 sm:flex-initial inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition"
+            title="Archiver"
+          >
+            <span class="material-symbols-outlined text-base mr-1">archive</span>
+            <span class="hidden sm:inline">Archiver</span>
           </button>
 
           <!-- Delete button -->

@@ -13,6 +13,7 @@ import { Quote } from './quote.model';
 import { QuoteItem } from './quote-item.model';
 import { Invoice } from './invoice.model';
 import { InvoiceItem } from './invoice-item.model';
+import { InvoiceDuplicateAlert } from './invoice-duplicate-alert.model';
 
 // Define associations
 User.belongsToMany(Tenant, { through: UserTenant, foreignKey: 'userId', as: 'tenants' });
@@ -84,6 +85,16 @@ InvoiceItem.belongsTo(Invoice, { foreignKey: 'invoiceId', as: 'invoice' });
 InvoiceItem.belongsTo(Product, { foreignKey: 'productId', as: 'product' });
 InvoiceItem.belongsTo(QuoteItem, { foreignKey: 'quoteItemId', as: 'quoteItem' });
 
+// InvoiceDuplicateAlert associations
+InvoiceDuplicateAlert.belongsTo(Tenant, { foreignKey: 'tenantId', as: 'tenant' });
+InvoiceDuplicateAlert.belongsTo(Invoice, { foreignKey: 'originalInvoiceId', as: 'originalInvoice' });
+InvoiceDuplicateAlert.belongsTo(Invoice, { foreignKey: 'duplicateInvoiceId', as: 'duplicateInvoice' });
+InvoiceDuplicateAlert.belongsTo(User, { foreignKey: 'reviewedBy', as: 'reviewer' });
+
+Tenant.hasMany(InvoiceDuplicateAlert, { foreignKey: 'tenantId', as: 'duplicateAlerts' });
+Invoice.hasMany(InvoiceDuplicateAlert, { foreignKey: 'originalInvoiceId', as: 'duplicateAlertsAsOriginal' });
+Invoice.hasMany(InvoiceDuplicateAlert, { foreignKey: 'duplicateInvoiceId', as: 'duplicateAlertsAsDuplicate' });
+
 export {
   User,
   Tenant,
@@ -100,4 +111,5 @@ export {
   QuoteItem,
   Invoice,
   InvoiceItem,
+  InvoiceDuplicateAlert,
 };

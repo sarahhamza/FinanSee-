@@ -129,6 +129,30 @@ export const routes: Routes = [
         }
       },
       {
+        path: 'invoices',
+        loadComponent: () => import('./features/invoices/invoices.component').then(m => m.InvoicesComponent),
+        canActivate: [authGuard, rolePermissionGuard],
+        data: {
+          requiredPermission: 'canManageInvoices'
+        }
+      },
+      {
+        path: 'invoices/alerts/view',
+        loadComponent: () => import('./features/invoices/invoice-alerts/invoice-alerts.component').then(m => m.InvoiceAlertsComponent),
+        canActivate: [authGuard, rolePermissionGuard],
+        data: {
+          requiredPermission: 'canManageInvoices'
+        }
+      },
+      {
+        path: 'invoices/:invoiceId',
+        loadComponent: () => import('./features/invoices/invoice-detail/invoice-detail.component').then(m => m.InvoiceDetailComponent),
+        canActivate: [authGuard, rolePermissionGuard],
+        data: {
+          requiredPermission: 'canManageInvoices'
+        }
+      },
+      {
         path: 'settings/users',
         loadComponent: () => import('./features/settings/user-management/user-management.component').then(m => m.UserManagementComponent),
         canActivate: [authGuard, rolePermissionGuard],

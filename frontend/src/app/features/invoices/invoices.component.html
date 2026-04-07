@@ -1,0 +1,108 @@
+<div class="invoices-container">
+  <div class="invoices-header">
+    <h1>Factures</h1>
+    <div class="header-info">
+      <span class="invoice-count">{{ invoices.length }} facture(s)</span>
+      <button class="alerts-btn" (click)="navigateToAlerts()" title="Voir les alertes de doublons">
+        🚨 Alertes
+      </button>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-section">
+    <div class="search-box">
+      <span class="material-symbols-outlined">search</span>
+      <input 
+        type="text" 
+        placeholder="Rechercher par numéro de facture..." 
+        [(ngModel)]="search"
+        (keyup.enter)="onSearch()"
+      />
+      <button class="search-btn" (click)="onSearch()">
+        <span class="material-symbols-outlined">search</span>
+      </button>
+    </div>
+
+    <div class="filter-group">
+      <label>Statut:</label>
+      <select [(ngModel)]="selectedStatus" (change)="onStatusChange()">
+        <option *ngFor="let option of statusOptions" [value]="option.value">
+          {{ option.label }}
+        </option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="error" class="error-message">
+    <span class="material-symbols-outlined">error</span>
+    {{ error }}
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="invoices.length === 0 && !error" class="empty-state">
+    <span class="material-symbols-outlined">receipt_long</span>
+    <h3>Aucune facture trouvée</h3>
+    <p>Convertissez des devis en factures pour les voir apparaître ici.</p>
+  </div>
+
+  <!-- Invoices List -->
+  <div *ngIf="invoices.length > 0" class="invoices-list">
+    <div class="invoice-card" *ngFor="let invoice of invoices">
+      <div class="invoice-header">
+        <div class="invoice-number">
+          <strong>{{ invoice.invoiceNumber }}</strong>
+          <span [class]="'status-badge ' + getStatusClass(invoice.status)">
+            {{ getStatusLabel(invoice.status) }}
+          </span>
+        </div>
+        <div class="invoice-amount">
+          <strong>{{ formatCurrency(invoice.totalTTC) }}</strong>
+        </div>
+      </div>
+
+      <div class="invoice-body">
+        <div class="invoice-detail">
+          <span class="label">Client:</span>
+          <span class="value">{{ invoice.customer?.name || 'N/A' }}</span>
+        </div>
+        <div class="invoice-detail">
+          <span class="label">Date d'émission:</span>
+          <span class="value">{{ formatDate(invoice.issueDate) }}</span>
+        </div>
+        <div class="invoice-detail">
+          <span class="label">Date d'échéance:</span>
+          <span class="value">{{ formatDate(invoice.dueDate) }}</span>
+        </div>
+        <div class="invoice-detail" *ngIf="invoice.status === 'paid' || invoice.status === 'partially_paid'">
+          <span class="label">Montant payé:</span>
+          <span class="value">{{ formatCurrency(invoice.amountPaid) }} / {{ formatCurrency(invoice.totalTTC) }}</span>
+        </div>
+      </div>
+
+      <div class="invoice-footer">
+        <button 
+          type="button"
+          class="detail-btn" 
+          (click)="viewInvoice(invoice.id)"
+          title="Voir les détails de cette facture"
+        >
+          <span class="material-symbols-outlined">open_in_new</span>
+          Voir détails
+        </button>
+        <!-- Delete button -->
+        <button
+          *ngIf="invoice.status === 'draft'"
+          type="button"
+          (click)="deleteInvoice(invoice, $event)"
+          class="delete-btn" 
+          title="Supprimer cette facture"
+        >
+          <span class="material-symbols-outlined">delete</span>
+          Supprimer
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

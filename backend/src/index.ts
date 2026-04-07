@@ -1,3 +1,4 @@
+
 import express, { Application, Request, Response } from 'express';
 import dotenv from 'dotenv';
 import cors from 'cors';
@@ -7,6 +8,7 @@ import { sequelize } from './config/database';
 import { logger } from './utils/logger';
 import { errorHandler } from './middlewares/errorHandler';
 import { initializeRoles } from './utils/init-roles';
+import { fitModelOnStartup } from './services/invoice-duplicate-client.service';
 // Import all models to ensure they are loaded before sync
 import './models';
 import authRoutes from './routes/auth.routes';
@@ -20,6 +22,7 @@ import productRoutes from './routes/product.routes';
 import supplierRoutes from './routes/supplier.routes';
 import customerRoutes from './routes/customer.routes';
 import quoteRoutes from './routes/quote.routes';
+import invoiceRoutes from './routes/invoice.routes';
 
 // Load environment variables
 dotenv.config();
@@ -59,6 +62,7 @@ app.use(`${API_PREFIX}/products`, productRoutes);
 app.use(`${API_PREFIX}/suppliers`, supplierRoutes);
 app.use(`${API_PREFIX}/customers`, customerRoutes);
 app.use(`${API_PREFIX}/quotes`, quoteRoutes);
+app.use(`${API_PREFIX}/invoices`, invoiceRoutes);
 
 // 404 handler
 app.use((_req: Request, res: Response) => {
@@ -83,8 +87,13 @@ const startServer = async () => {
       
       // Initialize default roles - US-009
       await initializeRoles();
+
+      // Initialize ML model for duplicate detection
+      await fitModelOnStartup();
     } else {
       logger.info('⚠️  Production mode: make sure to run migrations (npm run migrate:up)');
+      // Initialize ML model in production too
+      await fitModelOnStartup();
     }
 
     // Start server

@@ -1,0 +1,293 @@
+<div class="alerts-container">
+  <!-- Real-time Notification Toast - Simple -->
+  <div *ngIf="showNotification && notificationAlert" class="notification-toast-simple" [@slideIn]>
+    <button class="close-notification" (click)="dismissNotification()">✕</button>
+    <div class="notification-content">
+      <span class="alert-icon">🚨</span>
+      <div class="notification-text">
+        <strong>Doublon Détecté!</strong>
+        <p>{{ notificationAlert.originalInvoice?.invoiceNumber }} vs {{ notificationAlert.duplicateInvoice?.invoiceNumber }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="alerts-header">
+    <h2>🚨 Alertes de Doublons de Factures</h2>
+    <p class="subtitle">Vérifiez les factures potentiellement dupliquées détectées par l'IA</p>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="error" class="error-message">
+    <span>⚠️ {{ error }}</span>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-section">
+    <div class="filter-group">
+      <label for="status-filter">Statut:</label>
+      <select id="status-filter" [(ngModel)]="selectedStatus" (change)="onStatusChange()" class="filter-select">
+        <option *ngFor="let opt of statusOptions" [value]="opt.value">{{ opt.label }}</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="level-filter">Niveau d'alerte:</label>
+      <select id="level-filter" [(ngModel)]="selectedAlertLevel" (change)="onAlertLevelChange()" class="filter-select">
+        <option *ngFor="let opt of alertLevelOptions" [value]="opt.value">{{ opt.label }}</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="sort-by">Trier par:</label>
+      <select id="sort-by" [(ngModel)]="sortBy" (change)="loadAlerts()" class="filter-select">
+        <option value="created_at">Date de création</option>
+        <option value="similarityScore">Score de similarité</option>
+        <option value="alertLevel">Niveau d'alerte</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="sort-order">Ordre:</label>
+      <select id="sort-order" [(ngModel)]="sortOrder" (change)="loadAlerts()" class="filter-select">
+        <option value="DESC">Descendant</option>
+        <option value="ASC">Ascendant</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="filteredAlerts.length === 0 && !error" class="empty-state">
+    <p>✅ Aucune alerte {{ selectedStatus === 'pending' ? 'en attente' : selectedStatus === 'reviewed' ? 'examinée' : selectedStatus === 'false_positive' ? 'rejetée' : 'à afficher' }}</p>
+  </div>
+
+  <!-- Alerts List -->
+  <div *ngIf="filteredAlerts.length > 0" class="alerts-list">
+    <div *ngFor="let alert of filteredAlerts" class="alert-card" [style.border-left-color]="getAlertLevelColor(alert.alertLevel)">
+      <!-- Alert Header -->
+      <div class="alert-header">
+        <div class="alert-title">
+          <span class="alert-level-icon">{{ getAlertLevelIcon(alert.alertLevel) }}</span>
+          <span class="alert-title-text">
+            <strong>{{ alert.originalInvoice?.invoiceNumber || 'INV-?' }}</strong>
+            vs
+            <strong>{{ alert.duplicateInvoice?.invoiceNumber || 'INV-?' }}</strong>
+          </span>
+        </div>
+        <div class="alert-meta">
+          <span class="date">{{ formatDate(alert.createdAt) }} {{ formatTime(alert.createdAt) }}</span>
+          <span class="status" [ngClass]="'status-' + alert.status">
+            {{ alert.status === 'pending' ? '⏳ En attente'
+              : alert.status === 'reviewed' ? '✅ Examiné'
+              : '❌ Faux positif' }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Similarity Score -->
+      <div class="similarity-section">
+        <div class="score-bar">
+          <div class="score-label">Similarité ML:</div>
+          <div class="score-container">
+            <div class="score-value" [style.width.%]="convertToNumber(alert.similarityScore)" [style.background-color]="getSimilarityColor(convertToNumber(alert.similarityScore))"></div>
+          </div>
+          <span class="score-number">{{ formatScore(alert.similarityScore) }}%</span>
+        </div>
+      </div>
+
+      <!-- Action Buttons - PROMINENT DISPLAY -->
+      <div class="action-buttons-section">
+        <button
+          class="btn btn-success btn-large"
+          (click)="acceptInvoice(alert, $event)"
+          [disabled]="actioningAlertId === alert.id"
+          title="Accepter cette facture - Ces factures sont légitimes"
+        >
+          ✅ {{ actioningAlertId === alert.id ? 'Acceptation...' : 'Accepter' }}
+        </button>
+        <button
+          class="btn btn-danger btn-large"
+          (click)="deleteInvoice(alert, $event)"
+          [disabled]="actioningAlertId === alert.id"
+          title="Supprimer la facture en doublon"
+        >
+          🗑️ {{ actioningAlertId === alert.id ? 'Suppression...' : 'Refuser/Supprimer' }}
+        </button>
+        <button
+          class="btn btn-secondary"
+          (click)="openReviewModal(alert)"
+          [disabled]="reviewingAlertId === alert.id"
+        >
+          {{ reviewingAlertId === alert.id ? '⏳ Traitement...' : '📝 Examiner' }}
+        </button>
+      </div>
+
+<!-- Alert Details -->
+<div class="alert-details">
+  <div class="detail-row">
+    <span class="label">⏱️ Écart horaire:</span>
+    <span class="value">{{ alert.timeDifferenceMinutes }} minutes</span>
+  </div>
+
+  <div class="detail-row">
+    <span class="label">🎯 Niveau d'alerte:</span>
+    <span class="value" [style.color]="getAlertLevelColor(alert.alertLevel)">
+      <strong>{{ alert.alertLevel | uppercase }}</strong>
+    </span>
+  </div>
+
+  <div class="detail-row">
+    <span class="label">🔗 Champs correspondants:</span>
+    <div class="matched-fields">
+      <span *ngFor="let field of alert.matchedFields" class="tag">{{ field }}</span>
+    </div>
+  </div>
+
+  <div class="detail-row" *ngIf="alert.aiAnalysis">
+    <span class="label">🤖 Analyse IA:</span>
+    <p class="ai-analysis">{{ alert.aiAnalysis }}</p>
+  </div>
+</div>
+
+<!-- ✅ BOUTON VOIR PLUS -->
+<div class="show-more-container">
+  <button class="show-more-btn" (click)="toggleDetails(alert.id)">
+    <span *ngIf="!isExpanded(alert.id)">⬇️ Voir plus de détails</span>
+    <span *ngIf="isExpanded(alert.id)">⬆️ Réduire</span>
+  </button>
+</div>
+
+<!-- ✅ PARTIE CACHÉE -->
+<div *ngIf="isExpanded(alert.id)">
+
+  <!-- Detailed AI Explanation -->
+  <div *ngIf="alert.aiExplanation" class="ai-explanation-details">
+    <div class="explanation-section">
+      <strong>📊 Niveau de Risque:</strong>
+      <span class="risk-level" [style.color]="getAlertLevelColor(alert.alertLevel)">
+        {{ alert.aiExplanation.risk_level }}
+      </span>
+      <p class="explanation-text">{{ alert.aiExplanation.risk_reason }}</p>
+    </div>
+
+    <div class="explanation-section">
+      <strong>🎯 Scores de Similarité:</strong>
+      <div class="scores">
+        <span>Global: <strong>{{ alert.aiExplanation.scores.global }}</strong></span>
+        <span>Textuel: <strong>{{ alert.aiExplanation.scores.textuel }}</strong></span>
+        <span>Numérique: <strong>{{ alert.aiExplanation.scores.numerique }}</strong></span>
+      </div>
+    </div>
+
+    <div class="explanation-section">
+      <strong>🔗 Similarités Clés:</strong>
+      <ul class="similarities-list">
+        <li *ngFor="let similarity of alert.aiExplanation.similarities">{{ similarity }}</li>
+      </ul>
+    </div>
+
+    <div class="explanation-section">
+      <strong>⚠️ Différences:</strong>
+      <ul class="differences-list">
+        <li *ngFor="let diff of alert.aiExplanation.differences">{{ diff }}</li>
+      </ul>
+    </div>
+
+    <div class="explanation-section">
+      <strong>💡 Recommandation:</strong>
+      <p class="recommendation">{{ alert.aiExplanation.recommendation }}</p>
+    </div>
+  </div>
+
+  <!-- Original & Duplicate Invoice Info -->
+  <div class="invoice-comparison" *ngIf="alert.originalInvoice || alert.duplicateInvoice">
+    <div class="invoice-box original">
+      <h4>📋 Facture Originale</h4>
+      <div *ngIf="alert.originalInvoice" class="invoice-info">
+        <p><strong>{{ alert.originalInvoice.invoiceNumber }}</strong></p>
+        <p>Client: {{ alert.originalInvoice.customerId }}</p>
+        <p>Montant: {{ alert.originalInvoice.totalTTC }} {{ alert.originalInvoice.currency }}</p>
+        <p class="date">{{ formatDate(alert.originalInvoice.createdAt) }}</p>
+      </div>
+    </div>
+
+    <div class="vs-icon">VS</div>
+
+    <div class="invoice-box duplicate">
+      <h4>📋 Facture Potentiellement Dupliquée</h4>
+      <div *ngIf="alert.duplicateInvoice" class="invoice-info">
+        <p><strong>{{ alert.duplicateInvoice.invoiceNumber }}</strong></p>
+        <p>Client: {{ alert.duplicateInvoice.customerId }}</p>
+        <p>Montant: {{ alert.duplicateInvoice.totalTTC }} {{ alert.duplicateInvoice.currency }}</p>
+        <p class="date">{{ formatDate(alert.duplicateInvoice.createdAt) }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Review Note -->
+  <div *ngIf="alert.reviewNote && alert.status === 'reviewed'" class="review-note">
+    <strong>📝 Note d'examen:</strong> {{ alert.reviewNote }}
+  </div>
+
+  <!-- Status Badge -->
+  <div *ngIf="alert.status === 'reviewed'" class="status-badge-reviewed">
+    <strong>✅ Alerte Examinée</strong> - {{ alert.status === 'reviewed' ? 'Doublon confirmé ou faux positif identifié' : '' }}
+  </div>
+
+</div>
+
+      <!-- Status Badge -->
+      <div *ngIf="alert.status === 'reviewed'" class="status-badge-reviewed">
+        <strong>✅ Alerte Examinée</strong> - {{ alert.status === 'reviewed' ? 'Doublon confirmé ou faux positif identifié' : '' }}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Review Modal -->
+<div *ngIf="showReviewModal" class="modal-overlay" (click)="closeReviewModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Examiner l'alerte de doublon</h3>
+      <button class="close-btn" (click)="closeReviewModal()">✕</button>
+    </div>
+
+    <div class="modal-body" *ngIf="selectedAlert">
+      <div class="alert-info">
+        <p><strong>Facture 1:</strong> {{ selectedAlert.originalInvoice?.invoiceNumber }}</p>
+        <p><strong>Facture 2:</strong> {{ selectedAlert.duplicateInvoice?.invoiceNumber }}</p>
+        <p><strong>Similarité:</strong> {{ selectedAlert.similarityScore.toFixed(1) }}%</p>
+      </div>
+
+      <div class="form-group">
+        <label>Action:</label>
+        <div class="radio-group">
+          <label class="radio">
+            <input type="radio" [(ngModel)]="reviewAction" value="confirmed_duplicate" />
+            <span>
+              <strong>✅ Confirmer le doublon</strong>
+              <small>La facture en doublon sera annulée</small>
+            </span>
+          </label>
+          <label class="radio">
+            <input type="radio" [(ngModel)]="reviewAction" value="false_positive" />
+            <span>
+              <strong>❌ Faux positif</strong>
+              <small>Ce n'est pas un doublon, ils sont différents</small>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="review-note">Remarques (optionnel):</label>
+        <textarea id="review-note" [(ngModel)]="reviewNote" placeholder="Expliquez votre décision..." rows="4"></textarea>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeReviewModal()">Annuler</button>
+      <button class="btn btn-primary" (click)="submitReview()">Valider</button>
+    </div>
+  </div>
+</div>

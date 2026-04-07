@@ -253,7 +253,9 @@ class QuoteController {
         return;
       }
 
+      logger.info(`Converting quote ${quoteId} to invoice for tenant ${tenantId}`);
       const invoice = await QuoteService.convertToInvoice(quoteId, tenantId, userId);
+      logger.info(`Invoice created successfully: ${invoice.id}`);
 
       res.status(201).json({
         success: true,
@@ -265,7 +267,7 @@ class QuoteController {
       if (error.message.includes('not found') || error.message.includes('cannot be converted')) {
         res.status(400).json({ message: error.message });
       } else {
-        res.status(500).json({ message: 'Internal server error' });
+        res.status(500).json({ message: 'Internal server error', error: error.message });
       }
     }
   }
@@ -289,6 +291,32 @@ class QuoteController {
     } catch (error: any) {
       logger.error('Error deleting quote:', error);
       if (error.message.includes('not found') || error.message.includes('cannot be deleted')) {
+        res.status(400).json({ message: error.message });
+      } else {
+        res.status(500).json({ message: 'Internal server error' });
+      }
+    }
+  }
+
+  /**
+   * Archive quote (mark as cancelled)
+   */
+  async archiveQuote(req: Request, res: Response): Promise<void> {
+    try {
+      const tenantId = (req as any).tenantId;
+      const { quoteId } = req.params;
+
+      if (!tenantId) {
+        res.status(401).json({ message: 'Unauthorized' });
+        return;
+      }
+
+      await QuoteService.archiveQuote(quoteId, tenantId);
+
+      res.json({ message: 'Quote archived successfully' });
+    } catch (error: any) {
+      logger.error('Error archiving quote:', error);
+      if (error.message.includes('not found') || error.message.includes('cannot be archived')) {
         res.status(400).json({ message: error.message });
       } else {
         res.status(500).json({ message: 'Internal server error' });

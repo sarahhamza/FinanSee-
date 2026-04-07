@@ -1,0 +1,230 @@
+<div class="invoice-detail-container">
+  <!-- Header with Back Button -->
+  <div class="detail-header">
+    <div class="header-left">
+      <button class="back-btn" (click)="goBack()">
+        <span class="material-symbols-outlined">arrow_back</span>
+        Retour
+      </button>
+      <h1 *ngIf="invoice">{{ invoice.invoiceNumber }}</h1>
+    </div>
+    <div class="header-actions">
+      <button class="action-btn" (click)="printInvoice()" title="Imprimer">
+        <span class="material-symbols-outlined">print</span>
+        Imprimer
+      </button>
+    </div>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error && invoice" class="error-state">
+    <span class="material-symbols-outlined">error</span>
+    {{ error }}
+  </div>
+
+  <!-- Invoice Content -->
+  <div *ngIf="invoice" class="invoice-wrapper">
+    <!-- Control Panel -->
+    <div class="control-panel">
+      <div class="status-section">
+        <span class="status-label">Statut:</span>
+        <span [class]="'status-badge status-' + invoice.status.replace(/_/g, '-')">
+          {{ getStatusLabel(invoice.status) }}
+        </span>
+      </div>
+      <div class="action-buttons">
+        <button 
+          *ngIf="invoice.status === 'draft'"
+          class="btn btn-primary"
+          (click)="confirmInvoice()"
+        >
+          <span class="material-symbols-outlined">check_circle</span>
+          Confirmer
+        </button>
+        <button 
+          *ngIf="invoice.status !== 'sent' && invoice.status !== 'cancelled'"
+          class="btn btn-secondary"
+          (click)="sendInvoice()"
+        >
+          <span class="material-symbols-outlined">send</span>
+          Envoyer
+        </button>
+        <button 
+          class="btn btn-info"
+          (click)="showPaymentForm = !showPaymentForm"
+        >
+          <span class="material-symbols-outlined">paid</span>
+          {{ showPaymentForm ? 'Fermer' : 'Enregistrer paiement' }}
+        </button>
+        <button 
+          *ngIf="invoice.status === 'draft'"
+          class="btn btn-danger"
+          (click)="deleteInvoice()"
+        >
+          <span class="material-symbols-outlined">delete</span>
+          Supprimer
+        </button>
+      </div>
+    </div>
+
+    <!-- Payment Form -->
+    <div *ngIf="showPaymentForm" class="payment-form-section">
+      <div class="payment-form">
+        <h3>Enregistrer un paiement</h3>
+        <div class="form-group">
+          <label>Montant payé (€)</label>
+          <input 
+            type="number" 
+            [(ngModel)]="paymentAmount" 
+            [max]="invoice.totalTTC"
+            min="0"
+            step="0.01"
+          />
+          <small>Total à payer: {{ formatCurrency(invoice.totalTTC) }}</small>
+        </div>
+        <div class="form-actions">
+          <button 
+            class="btn btn-primary"
+            (click)="submitPayment()"
+            [disabled]="submittingPayment"
+          >
+            {{ submittingPayment ? 'Enregistrement...' : 'Enregistrer le paiement' }}
+          </button>
+          <button 
+            class="btn btn-cancel"
+            (click)="showPaymentForm = false"
+            [disabled]="submittingPayment"
+          >
+            Annuler
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Professional Invoice Template -->
+    <div class="invoice-template print-section">
+      <!-- Header -->
+      <div class="invoice-header-section">
+        <div class="header-row">
+          <div class="company-info">
+            <h2 class="company-name">FinanSee AI</h2>
+            <p class="slogan">Gestion Financière Intelligente</p>
+          </div>
+          <div class="invoice-title">
+            <h1>FACTURE</h1>
+            <p class="invoice-number">N° {{ invoice.invoiceNumber }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dates -->
+      <div class="dates-section">
+        <div class="date-item">
+          <span class="label">Date d'émission:</span>
+          <span class="value">{{ formatDate(invoice.issueDate) }}</span>
+        </div>
+        <div class="date-item">
+          <span class="label">Date d'échéance:</span>
+          <span class="value">{{ formatDate(invoice.dueDate) }}</span>
+        </div>
+      </div>
+
+      <!-- Parties -->
+      <div class="parties-section">
+        <div class="from-section">
+          <h4>De:</h4>
+          <p class="company-name">FinanSee AI</p>
+          <p class="company-address">Adresse de l'entreprise</p>
+          <p class="company-contact">contact@financee-ai.com</p>
+        </div>
+        <div class="to-section">
+          <h4>Facturé à:</h4>
+          <p class="client-name">{{ invoice.customer?.name || 'N/A' }}</p>
+          <p class="client-address">Adresse du client</p>
+          <p class="client-contact">{{ invoice.customer?.email || 'N/A' }}</p>
+        </div>
+      </div>
+
+      <!-- Items Table -->
+      <div class="items-section">
+        <table class="invoice-table">
+          <thead>
+            <tr>
+              <th class="description">Description</th>
+              <th class="quantity">Quantité</th>
+              <th class="unit">Unité</th>
+              <th class="price">Prix unitaire HT</th>
+              <th class="vat">TVA %</th>
+              <th class="total">Total HT</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of invoice.invoiceItems">
+              <td class="description">{{ item.description }}</td>
+              <td class="quantity">{{ item.quantity }}</td>
+              <td class="unit">{{ item.unit }}</td>
+              <td class="price">{{ formatCurrency(item.priceHT) }}</td>
+              <td class="vat">{{ item.vatRate }}%</td>
+              <td class="total">{{ formatCurrency(item.totalHT) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Totals -->
+      <div class="totals-section">
+        <div class="totals-row">
+          <span class="label">Total HT:</span>
+          <span class="value">{{ formatCurrency(invoice.totalHT) }}</span>
+        </div>
+        <div class="totals-row highlight">
+          <span class="label">Montant TVA:</span>
+          <span class="value">{{ formatCurrency(invoice.totalTTC - invoice.totalHT) }}</span>
+        </div>
+        <div class="totals-row total">
+          <span class="label">Total TTC:</span>
+          <span class="value">{{ formatCurrency(invoice.totalTTC) }}</span>
+        </div>
+      </div>
+
+      <!-- Payment Status -->
+      <div class="payment-status-section">
+        <h4>Statut de paiement:</h4>
+        <div class="payment-info">
+          <div class="payment-row">
+            <span class="label">Montant total:</span>
+            <span class="value">{{ formatCurrency(invoice.totalTTC) }}</span>
+          </div>
+          <div class="payment-row">
+            <span class="label">Montant payé:</span>
+            <span class="value paid">{{ formatCurrency(invoice.amountPaid) }}</span>
+          </div>
+          <div class="payment-row">
+            <span class="label">Reste à payer:</span>
+            <span class="value" [class.remaining]="getRemainingAmount() > 0">
+              {{ formatCurrency(getRemainingAmount()) }}
+            </span>
+          </div>
+        </div>
+        <div class="payment-progress">
+          <div class="progress-bar">
+            <div class="progress-fill" [style.width.%]="getPaymentPercentage()"></div>
+          </div>
+          <span class="progress-label">{{ getPaymentPercentage() | number: '1.0-0' }}% payé</span>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div *ngIf="invoice.notes" class="notes-section">
+        <h4>Notes:</h4>
+        <p>{{ invoice.notes }}</p>
+      </div>
+
+      <!-- Footer -->
+      <div class="invoice-footer">
+        <p class="thanks">Merci pour votre confiance</p>
+        <p class="footer-text">Cette facture doit être payée à la date d'échéance indiquée ci-dessus.</p>
+      </div>
+    </div>
+  </div>
+</div>

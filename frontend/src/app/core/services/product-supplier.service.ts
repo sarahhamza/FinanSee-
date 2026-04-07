@@ -272,4 +272,11 @@ export class ProductSupplierService {
   deleteQuote(quoteId: string): Observable<any> {
     return this.http.delete<any>(`${environment.apiUrl}/quotes/${quoteId}`);
   }
+
+  /**
+   * Archive quote (mark as archived/cancelled)
+   */
+  archiveQuote(quoteId: string): Observable<any> {
+    return this.http.patch<any>(`${environment.apiUrl}/quotes/${quoteId}/archive`, {});
+  }
 }

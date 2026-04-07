@@ -1,4 +1,5 @@
-import { Component, OnInit, Input, Output, EventEmitter, OnDestroy } from '@angular/core';
+import { Component, OnInit, Input, Output, EventEmitter, OnDestroy , ChangeDetectorRef } from '@angular/core';
+
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
@@ -70,7 +71,8 @@ export class QuoteFormComponent implements OnInit, OnDestroy {
 
   private destroy$ = new Subject<void>();
 
-  constructor(private productSupplierService: ProductSupplierService) {}
+  constructor(private productSupplierService: ProductSupplierService,  private changeDetectorRef: ChangeDetectorRef
+) {}
 
   ngOnInit(): void {
     this.loadCustomers();
@@ -103,6 +105,7 @@ export class QuoteFormComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (customers) => {
           this.customers = customers;
+          this.changeDetectorRef.markForCheck();
         },
         error: (error) => {
           console.error('Error loading customers:', error);
@@ -120,6 +123,7 @@ export class QuoteFormComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (products) => {
           this.products = products;
+          this.changeDetectorRef.markForCheck();
         },
         error: (error) => {
           console.error('Error loading products:', error);
@@ -144,6 +148,7 @@ export class QuoteFormComponent implements OnInit, OnDestroy {
           this.notes = quote.notes || '';
           this.internalNotes = quote.internalNotes || '';
           this.calculateTotals();
+          this.changeDetectorRef.markForCheck();
         },
         error: (error) => {
           console.error('Error loading quote:', error);

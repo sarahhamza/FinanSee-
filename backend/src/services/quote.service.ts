@@ -3,6 +3,7 @@ import { Quote, QuoteItem, Invoice, InvoiceItem, Customer } from '../models';
 import { logger } from '../utils/logger';
 import { v4 as uuidv4 } from 'uuid';
 import { Op } from 'sequelize';
+import { checkAfterCreate } from './invoice-duplicate-client.service';
 
 interface QuoteItemInput {
   productId?: string;
@@ -363,8 +364,15 @@ class QuoteService {
         throw new Error('Quote not found');
       }
 
+      // Confirm quote if not already confirmed
       if (quote.status !== 'confirmed') {
-        throw new Error('Only confirmed quotes can be converted to invoice');
+        await quote.update(
+          {
+            status: 'confirmed',
+            updatedBy: userId,
+          },
+          { transaction }
+        );
       }
 
       // Check if already converted
@@ -384,14 +392,14 @@ class QuoteService {
       const today = new Date();
       const dueDate = new Date(today.setDate(today.getDate() + 30));
 
-      // Create invoice
+      // Create invoice with status confirmed
       const invoice = await Invoice.create(
         {
           id: uuidv4(),
           tenantId,
           customerId: quote.customerId,
           invoiceNumber,
-          status: 'draft',
+          status: 'confirmed',
           issueDate: new Date(),
           dueDate,
           currency: quote.currency,
@@ -437,7 +445,27 @@ class QuoteService {
 
       await transaction.commit();
 
-      return invoice;
+      // Reload invoice with items for duplicate check
+      const invoiceWithItems = await Invoice.findByPk(invoice.id, {
+        include: [
+          { model: Customer, as: 'customer' },
+          { model: InvoiceItem, as: 'invoiceItems' },
+        ],
+      });
+
+      // Trigger duplicate check (non-blocking)
+      if (invoiceWithItems) {
+        console.log(`[SERVICE] 🔄 setImmediate trigger pour quote conversion ${invoice.id}`);
+        setImmediate(() => {
+          console.log(`[SERVICE] 🚀 checkAfterCreate démarré pour ${invoiceWithItems.id}`);
+          checkAfterCreate(invoiceWithItems).catch((err) => {
+            console.error('[SERVICE] ❌ Erreur vérification doublon :', err);
+            logger.error('[DUPLICATE] Erreur vérification doublon (quote conversion):', err);
+          });
+        });
+      }
+
+      return invoiceWithItems || invoice;
     } catch (error) {
       await transaction.rollback();
       logger.error('Error converting quote to invoice:', error);
@@ -475,6 +503,42 @@ class QuoteService {
     } catch (error) {
       await transaction.rollback();
       logger.error('Error deleting quote:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Archive quote (mark as cancelled/archived)
+   */
+  async archiveQuote(quoteId: string, tenantId: string) {
+    const transaction = await sequelize.transaction();
+
+    try {
+      const quote = await Quote.findOne({
+        where: { id: quoteId, tenantId },
+        transaction,
+      });
+
+      if (!quote) {
+        throw new Error('Quote not found');
+      }
+
+      if (quote.status !== 'confirmed') {
+        throw new Error('Only confirmed quotes can be archived');
+      }
+
+      // Update status to cancelled
+      await quote.update(
+        { status: 'cancelled' },
+        { transaction }
+      );
+
+      await transaction.commit();
+      
+      logger.info(`Quote ${quoteId} archived successfully`);
+    } catch (error) {
+      await transaction.rollback();
+      logger.error('Error archiving quote:', error);
       throw error;
     }
   }

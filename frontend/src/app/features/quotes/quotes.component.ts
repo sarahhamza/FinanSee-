@@ -244,6 +244,34 @@ export class QuotesComponent implements OnInit, OnDestroy {
   }
 
   /**
+   * Archive quote (mark as archived after confirmation)
+   */
+  archiveQuote(quote: Quote, event: Event): void {
+    event.stopPropagation();
+
+    if (quote.status !== 'confirmed') {
+      alert('Only confirmed quotes can be archived');
+      return;
+    }
+
+    if (confirm('Archive this confirmed quote?')) {
+      this.productSupplierService
+        .archiveQuote(quote.id)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: () => {
+            alert('Quote archived successfully');
+            this.loadQuotes();
+          },
+          error: (error) => {
+            console.error('Error archiving quote:', error);
+            alert('Error archiving quote');
+          },
+        });
+    }
+  }
+
+  /**
    * Format date
    */
   formatDate(date: any): string {

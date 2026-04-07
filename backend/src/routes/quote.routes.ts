@@ -51,6 +51,12 @@ router.post('/:quoteId/send', QuoteController.sendQuoteEmail.bind(QuoteControlle
 router.post('/:quoteId/convert-to-invoice', QuoteController.convertToInvoice.bind(QuoteController));
 
 /**
+ * PATCH /api/quotes/:quoteId/archive
+ * Archive quote (mark as cancelled - only confirmed quotes)
+ */
+router.patch('/:quoteId/archive', QuoteController.archiveQuote.bind(QuoteController));
+
+/**
  * DELETE /api/quotes/:quoteId
  * Delete quote (only draft quotes)
  */

@@ -1,0 +1,8 @@
+{
+  "migrationsDir": "migrations",
+  "ignorePattern": "^\\.",
+  "createMigrationsDir": true,
+  "cli": {
+    "migrationsDir": "migrations"
+  }
+}

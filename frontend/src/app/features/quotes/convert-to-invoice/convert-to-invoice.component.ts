@@ -1,5 +1,7 @@
 import { Component, Input, Output, EventEmitter, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ProductSupplierService } from '../../../core/services/product-supplier.service';
@@ -14,7 +16,7 @@ interface Quote {
 @Component({
   selector: 'app-convert-to-invoice',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './convert-to-invoice.component.html',
   styleUrls: ['./convert-to-invoice.component.scss'],
 })
@@ -27,7 +29,10 @@ export class ConvertToInvoiceComponent implements OnDestroy {
 
   private destroy$ = new Subject<void>();
 
-  constructor(private productSupplierService: ProductSupplierService) {}
+  constructor(
+    private productSupplierService: ProductSupplierService,
+    private router: Router
+  ) {}
 
   ngOnDestroy(): void {
     this.destroy$.next();
@@ -42,13 +47,25 @@ export class ConvertToInvoiceComponent implements OnDestroy {
     this.submitting = true;
 
     try {
-      await this.productSupplierService
+      const response = await this.productSupplierService
         .convertQuoteToInvoice(this.quote.id)
         .pipe(takeUntil(this.destroy$))
         .toPromise();
 
+      console.log('Conversion response:', response);
+
       alert('Devis converti en facture avec succès');
       this.converted.emit(true);
+      
+      // Navigate to the invoice detail view using the response invoice
+      if (response?.invoice?.id) {
+        console.log('Navigating to invoice:', response.invoice.id);
+        setTimeout(() => {
+          this.router.navigate(['/invoices', response.invoice.id]);
+        }, 500);
+      } else {
+        console.warn('No invoice ID in response');
+      }
     } catch (error: any) {
       console.error('Error converting quote:', error);
       const errorMessage = error?.error?.message || error?.message || 'Erreur lors de la conversion du devis';
