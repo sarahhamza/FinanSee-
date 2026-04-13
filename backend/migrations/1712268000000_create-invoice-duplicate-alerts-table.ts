@@ -92,10 +92,10 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
 }
 
 export async function down(pgm: MigrationBuilder): Promise<void> {
-  // Drop table
-  pgm.dropTable('invoice_duplicate_alerts');
+  // Drop table first
+  pgm.dropTable('invoice_duplicate_alerts', { ifExists: true });
 
-  // Drop ENUM types
-  pgm.dropType('alert_status');
-  pgm.dropType('alert_level');
+  // Drop ENUM types if they exist (using raw SQL for safety)
+  pgm.sql(`DROP TYPE IF EXISTS "alert_status" CASCADE;`);
+  pgm.sql(`DROP TYPE IF EXISTS "alert_level" CASCADE;`);
 }

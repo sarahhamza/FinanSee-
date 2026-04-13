@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { BankAccount } from './bank-account.service';
 
 export interface InvoiceItem {
   id: string;
@@ -32,6 +33,7 @@ export interface Invoice {
   notes?: string;
   internalNotes?: string;
   quoteId?: string;
+  bankAccountId?: string;
   sentAt?: Date;
   sentBy?: string;
   createdBy: string;
@@ -39,6 +41,7 @@ export interface Invoice {
   createdAt?: Date;
   updatedAt?: Date;
   customer?: any;
+  bankAccount?: BankAccount;
   invoiceItems?: InvoiceItem[];
 }
 

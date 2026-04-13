@@ -1,5 +1,5 @@
 import { sequelize } from '../config/database';
-import { Quote, QuoteItem, Invoice, InvoiceItem, Customer } from '../models';
+import { Quote, QuoteItem, Invoice, InvoiceItem, Customer, Product } from '../models';
 import { logger } from '../utils/logger';
 import { v4 as uuidv4 } from 'uuid';
 import { Op } from 'sequelize';
@@ -350,7 +350,7 @@ class QuoteService {
   /**
    * Convert quote to invoice
    */
-  async convertToInvoice(quoteId: string, tenantId: string, userId: string) {
+  async convertToInvoice(quoteId: string, tenantId: string, userId: string, bankAccountId?: string) {
     const transaction = await sequelize.transaction();
 
     try {
@@ -410,6 +410,7 @@ class QuoteService {
           internalNotes: quote.internalNotes,
           createdBy: userId,
           quoteId: quote.id,
+          bankAccountId,
         },
         { transaction }
       );
@@ -433,6 +434,57 @@ class QuoteService {
           { transaction }
         );
       }
+
+      // 🔴 DEDUCT STOCK FOR EACH PRODUCT
+      logger.info(`[STOCK] === Starting stock deduction for ${quoteItems.length} quote items ===`);
+      
+      for (const quoteItem of quoteItems) {
+        logger.info(
+          `[STOCK] Processing item: ${quoteItem.description}, quantity: ${quoteItem.quantity}, productId: ${quoteItem.productId}`
+        );
+
+        if (!quoteItem.productId) {
+          logger.warn(`[STOCK] Item "${quoteItem.description}" has no productId - skipping stock deduction`);
+          continue;
+        }
+
+        try {
+          logger.info(`[STOCK] Fetching product ${quoteItem.productId} for tenant ${tenantId}`);
+          const product = await Product.findOne({
+            where: { id: quoteItem.productId, tenantId },
+            transaction,
+          });
+
+          if (!product) {
+            logger.warn(
+              `[STOCK] ⚠️  Product ${quoteItem.productId} not found for tenant ${tenantId}`
+            );
+            continue;
+          }
+
+          const currentQuantity = product.quantity || 0;
+          const quantityToDeduct = Number(quoteItem.quantity);
+          const newQuantity = Math.max(0, currentQuantity - quantityToDeduct);
+
+          logger.info(
+            `[STOCK] Updating product ${product.id} (${product.name}): ${currentQuantity} - ${quantityToDeduct} = ${newQuantity}`
+          );
+
+          await product.update(
+            { quantity: newQuantity },
+            { transaction }
+          );
+
+          logger.info(
+            `[STOCK] ✅ Product stock updated successfully: ${product.id} (${product.name}): ${currentQuantity} → ${newQuantity}`
+          );
+        } catch (error) {
+          logger.error(`[STOCK] ❌ Error deducting stock for product ${quoteItem.productId}:`, error);
+          throw error;
+        }
+      }
+
+      logger.info(`[STOCK] === Stock deduction completed ===`);
 
       // Update quote with converted invoice reference
       await quote.update(
@@ -563,6 +615,73 @@ class QuoteService {
 
     const sequenceNumber = String(count + 1).padStart(4, '0');
     return `INV-${year}-${month}-${sequenceNumber}`;
+  }
+
+  /**
+   * Link QuoteItems to Products by matching names
+   * Used to backfill productIds for existing quotes that don't have them
+   */
+  async linkQuoteItemsToProducts(tenantId: string) {
+    try {
+      logger.info(`[QUOTE_ITEMS_LINKING] Starting to link quote items to products for tenant ${tenantId}`);
+
+      // Get all quote items without productId for this tenant
+      const quoteItems = await QuoteItem.findAll({
+        where: sequelize.where(sequelize.col('productId'), Op.is, null),
+        include: [
+          {
+            model: Quote,
+            as: 'quote',
+            where: { tenantId },
+            attributes: ['id'],
+          },
+        ],
+      });
+
+      logger.info(`[QUOTE_ITEMS_LINKING] Found ${quoteItems.length} quote items without productId`);
+
+      let linkedCount = 0;
+
+      for (const item of quoteItems) {
+        try {
+          // Try to find product by matching description with product name
+          const product = await Product.findOne({
+            where: {
+              tenantId,
+              name: { [Op.like]: `%${item.description}%` },
+              isActive: true,
+            },
+          });
+
+          if (product) {
+            await item.update({ productId: product.id });
+            linkedCount++;
+            logger.info(
+              `[QUOTE_ITEMS_LINKING] ✅ Linked quote item "${item.description}" to product "${product.name}" (${product.id})`
+            );
+          } else {
+            logger.warn(
+              `[QUOTE_ITEMS_LINKING] ⚠️  Could not find matching product for quote item "${item.description}"`
+            );
+          }
+        } catch (error) {
+          logger.error(`[QUOTE_ITEMS_LINKING] Error processing quote item ${item.id}:`, error);
+        }
+      }
+
+      logger.info(
+        `[QUOTE_ITEMS_LINKING] Completed: ${linkedCount}/${quoteItems.length} items linked successfully`
+      );
+
+      return {
+        totalItems: quoteItems.length,
+        linkedItems: linkedCount,
+        message: `${linkedCount} out of ${quoteItems.length} quote items successfully linked to products`,
+      };
+    } catch (error) {
+      logger.error('Error linking quote items to products:', error);
+      throw error;
+    }
   }
 }
 

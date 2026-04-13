@@ -5,6 +5,7 @@ import type { Customer } from './customer.model';
 import type { User } from './user.model';
 import type { Quote } from './quote.model';
 import type { InvoiceItem } from './invoice-item.model';
+import type { BankAccount } from './bank-account.model';
 
 export interface InvoiceAttributes {
   id: string;
@@ -22,6 +23,7 @@ export interface InvoiceAttributes {
   notes?: string;
   internalNotes?: string;
   quoteId?: string;
+  bankAccountId?: string;
   sentAt?: Date;
   sentBy?: string;
   createdBy: string;
@@ -53,6 +55,7 @@ export class Invoice extends Model<InvoiceAttributes, InvoiceCreationAttributes>
   declare notes?: string;
   declare internalNotes?: string;
   declare quoteId?: string;
+  declare bankAccountId?: string;
   declare sentAt?: Date;
   declare sentBy?: string;
   declare createdBy: string;
@@ -69,6 +72,7 @@ export class Invoice extends Model<InvoiceAttributes, InvoiceCreationAttributes>
   declare readonly updatedByUser?: User;
   declare readonly sentByUser?: User;
   declare readonly quote?: Quote;
+  declare readonly bankAccount?: BankAccount;
 
   // Invoice Items associations
   declare getInvoiceItems: HasManyGetAssociationsMixin<InvoiceItem>;
@@ -149,6 +153,16 @@ Invoice.init(
     },
     quoteId: {
       type: DataTypes.UUID,
+    },
+    bankAccountId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: 'bank_account_id',
+      references: {
+        model: 'bank_accounts',
+        key: 'id',
+      },
+      onDelete: 'SET NULL',
     },
     sentAt: {
       type: DataTypes.DATE,

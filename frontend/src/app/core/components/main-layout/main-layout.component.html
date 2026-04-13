@@ -135,7 +135,15 @@
         <button class="icon-btn">
           <span class="material-symbols-outlined">help</span>
         </button>
+         <button class="icon-btn" (click)="toggleVoice()" 
+        (mouseenter)="speak('Activer ou désactiver le son')">
+  <span class="material-symbols-outlined">
+    {{ voiceEnabled ? 'volume_up' : 'volume_off' }}
+  </span>
+</button>
       </div>
+
+    
     </header>
 
     <!-- Page Content -->

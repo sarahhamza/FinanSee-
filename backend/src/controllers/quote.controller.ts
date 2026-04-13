@@ -247,6 +247,7 @@ class QuoteController {
       const tenantId = (req as any).tenantId;
       const userId = (req as any).userId;
       const { quoteId } = req.params;
+      const { bankAccountId } = req.body;
 
       if (!tenantId || !userId) {
         res.status(401).json({ message: 'Unauthorized' });
@@ -254,7 +255,7 @@ class QuoteController {
       }
 
       logger.info(`Converting quote ${quoteId} to invoice for tenant ${tenantId}`);
-      const invoice = await QuoteService.convertToInvoice(quoteId, tenantId, userId);
+      const invoice = await QuoteService.convertToInvoice(quoteId, tenantId, userId, bankAccountId);
       logger.info(`Invoice created successfully: ${invoice.id}`);
 
       res.status(201).json({
@@ -321,6 +322,33 @@ class QuoteController {
       } else {
         res.status(500).json({ message: 'Internal server error' });
       }
+    }
+  }
+
+  /**
+   * Link quote items to products by matching names (backfill operation)
+   * PUT /api/quotes/backfill/link-items-to-products
+   */
+  async linkQuoteItemsToProducts(req: Request, res: Response): Promise<void> {
+    try {
+      const tenantId = (req as any).tenantId;
+
+      if (!tenantId) {
+        res.status(401).json({ message: 'Unauthorized' });
+        return;
+      }
+
+      logger.info(`[CONTROLLER] Backfill: Starting to link quote items to products for tenant ${tenantId}`);
+
+      const result = await QuoteService.linkQuoteItemsToProducts(tenantId);
+
+      res.json({
+        message: 'Quote items backfill completed',
+        data: result,
+      });
+    } catch (error: any) {
+      logger.error('Error linking quote items to products:', error);
+      res.status(500).json({ message: error.message || 'Internal server error' });
     }
   }
 }

@@ -21,8 +21,10 @@ import customRoleRoutes from './routes/custom-role.routes';
 import productRoutes from './routes/product.routes';
 import supplierRoutes from './routes/supplier.routes';
 import customerRoutes from './routes/customer.routes';
+import bankAccountRoutes from './routes/bank-account.routes';
 import quoteRoutes from './routes/quote.routes';
 import invoiceRoutes from './routes/invoice.routes';
+import expenseRoutes from './routes/expense.routes';
 
 // Load environment variables
 dotenv.config();
@@ -61,8 +63,10 @@ app.use(`${API_PREFIX}/custom-roles`, customRoleRoutes);
 app.use(`${API_PREFIX}/products`, productRoutes);
 app.use(`${API_PREFIX}/suppliers`, supplierRoutes);
 app.use(`${API_PREFIX}/customers`, customerRoutes);
+app.use(`${API_PREFIX}/bank-accounts`, bankAccountRoutes);
 app.use(`${API_PREFIX}/quotes`, quoteRoutes);
 app.use(`${API_PREFIX}/invoices`, invoiceRoutes);
+app.use(`${API_PREFIX}/expenses`, expenseRoutes);
 
 // 404 handler
 app.use((_req: Request, res: Response) => {

@@ -30,6 +30,7 @@ export interface MenuPermissions {
   canManageQuotes: boolean;
   canManageExpenses: boolean;
   canViewPersonalExpenses: boolean;
+  canManageBankAccounts: boolean;
   
   // Gestion d'équipe et clients
   canManageUsers: boolean;
@@ -89,6 +90,7 @@ export class RolePermissionsService {
       canManageQuotes: false,
       canManageExpenses: false,
       canViewPersonalExpenses: false,
+      canManageBankAccounts: false,
       canManageUsers: false,
       canInviteUsers: false,
       canManageRoles: false,
@@ -129,6 +131,7 @@ export class RolePermissionsService {
       canManageQuotes: false,
       canManageExpenses: false,
       canViewPersonalExpenses: true,
+      canManageBankAccounts: false,
       canManageUsers: false,
       canInviteUsers: false,
       canManageRoles: false,
@@ -168,6 +171,7 @@ export class RolePermissionsService {
       canManageQuotes: true,
       canManageExpenses: true,
       canViewPersonalExpenses: true,
+      canManageBankAccounts: true,
       canViewInvitations: false,
       canManageUsers: false,
       canInviteUsers: false,
@@ -208,6 +212,7 @@ export class RolePermissionsService {
       canManageQuotes: true,
       canManageExpenses: true,
       canViewPersonalExpenses: true,
+      canManageBankAccounts: true,
       canViewInvitations: false,
       canManageUsers: true,
       canInviteUsers: true,
@@ -249,6 +254,7 @@ export class RolePermissionsService {
       canManageQuotes: true,
       canManageExpenses: true,
       canViewPersonalExpenses: true,
+      canManageBankAccounts: true,
       canManageUsers: true,
       canInviteUsers: true,
       canManageRoles: true,
@@ -288,6 +294,7 @@ export class RolePermissionsService {
       canManageQuotes: true,
       canManageExpenses: true,
       canViewPersonalExpenses: true,
+      canManageBankAccounts: true,
       canViewInvitations: false,
       canManageUsers: true,
       canInviteUsers: true,
@@ -459,6 +466,15 @@ export class RolePermissionsService {
           label: 'Clients',
           icon: 'business',
           route: '/customers'
+        });
+      }
+
+      // Bank Accounts (Team Member és +)
+      if (permissions.canManageBankAccounts) {
+        menu.push({
+          label: 'Comptes bancaires',
+          icon: 'account_balance',
+          route: '/bank-accounts'
         });
       }
 

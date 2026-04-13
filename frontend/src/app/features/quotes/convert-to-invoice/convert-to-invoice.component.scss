@@ -1,7 +1,16 @@
 // Convert to Invoice Component Styles - Reuse send-email modal styles
 
 .modal-container {
-  max-width: 28rem;
+  width: 40rem;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  margin-top: 90px;
+}
+
+.modal-body {
+  overflow-y: auto;
+  flex: 1;
 }
 
 .warning-section {
@@ -13,7 +22,7 @@
 
   p {
     margin: 0 0 0.5rem;
-    font-weight: 600;
+    font-weight: 500;
     color: #92400e;
 
     &.warning-icon {

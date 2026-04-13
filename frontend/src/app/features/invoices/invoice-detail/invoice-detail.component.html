@@ -145,6 +145,25 @@
         </div>
       </div>
 
+      <!-- Bank Account Section -->
+      <div *ngIf="invoice.bankAccount" class="bank-account-section">
+        <h4>Informations de paiement:</h4>
+        <div class="bank-info">
+          <div class="bank-header">
+            <div *ngIf="invoice.bankAccount.logoUrl" class="bank-logo">
+              <img [src]="invoice.bankAccount.logoUrl" [alt]="invoice.bankAccount.bankName" />
+            </div>
+            <div class="bank-name">{{ invoice.bankAccount.bankName }}</div>
+          </div>
+          <div class="bank-details">
+            <p><strong>Titulaire du compte:</strong> {{ invoice.bankAccount.accountHolder }}</p>
+            <p><strong>IBAN:</strong> <span class="iban">{{ invoice.bankAccount.bankIban }}</span></p>
+            <p><strong>BIC:</strong> {{ invoice.bankAccount.bankBic }}</p>
+            <p *ngIf="invoice.bankAccount.swiftCode"><strong>Swift Code:</strong> {{ invoice.bankAccount.swiftCode }}</p>
+          </div>
+        </div>
+      </div>
+
       <!-- Items Table -->
       <div class="items-section">
         <table class="invoice-table">

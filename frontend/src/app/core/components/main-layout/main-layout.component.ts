@@ -25,6 +25,10 @@ export class MainLayoutComponent implements OnInit {
   userName = '';
   userEmail = '';
   userInitials = '';
+
+voiceEnabled = true;
+speech = window.speechSynthesis;
+lastSpokenText = '';
   
   pendingCount = 0;
   receivedCount = 0;
@@ -47,6 +51,7 @@ export class MainLayoutComponent implements OnInit {
   ngOnInit(): void {
     this.loadUserInfo();
     this.loadTenants();
+    this.initVoiceHover();
     
     // Subscribe to current tenant changes
     this.tenantService.currentTenant$.subscribe(tenant => {
@@ -172,4 +177,52 @@ export class MainLayoutComponent implements OnInit {
     // Rediriger vers login
     this.router.navigate(['/login']);
   }
+ toggleVoice(): void {
+  this.voiceEnabled = !this.voiceEnabled;
+
+  if (!this.voiceEnabled) {
+    this.speech.cancel();
+  } else {
+    this.speak('Lecture activée');
+  }
+}
+
+speak(text: string): void {
+  if (!this.voiceEnabled) return;
+
+  this.speech.cancel(); // stop ancien
+
+  const utterance = new SpeechSynthesisUtterance(text);
+
+  utterance.lang = 'fr-FR';
+  utterance.rate = 1;
+  utterance.pitch = 1;
+
+  this.speech.speak(utterance);
+}
+
+initVoiceHover(): void {
+  document.addEventListener('mouseover', (event: any) => {
+    if (!this.voiceEnabled) return;
+
+    const element = event.target as HTMLElement;
+
+    if (!element) return;
+
+    // récupérer texte
+    let text = element.innerText || element.getAttribute('aria-label') || '';
+
+    text = text.trim();
+
+    // ignorer si vide ou trop court
+    if (!text || text.length < 2) return;
+
+    // éviter répétition
+    if (text === this.lastSpokenText) return;
+
+    this.lastSpokenText = text;
+
+    this.speak(text);
+  });
+}
 }

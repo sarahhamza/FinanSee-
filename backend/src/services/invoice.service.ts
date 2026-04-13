@@ -1,4 +1,4 @@
-import { Invoice, InvoiceItem, Customer, InvoiceDuplicateAlert } from '../models';
+import { Invoice, InvoiceItem, Customer, InvoiceDuplicateAlert, Product } from '../models';
 import { logger } from '../utils/logger';
 import { Op } from 'sequelize';
 import { checkBeforeCreate } from '../services/invoice-duplicate-client.service';
@@ -43,6 +43,7 @@ class InvoiceService {
       notes?: string;
       internalNotes?: string;
       currency?: string;
+      bankAccountId?: string;
       items: Array<{
         description: string;
         quantity: number;
@@ -101,6 +102,7 @@ class InvoiceService {
         notes: data.notes,
         internalNotes: data.internalNotes + (duplicateCheckResult.hasDuplicate ? '\n[ALERT] Doublon détecté - En attente de confirmation' : ''),
         currency: data.currency || 'EUR',
+        bankAccountId: data.bankAccountId,
         totalHT: parseFloat(totalHT.toFixed(2)),
         totalTTC: parseFloat(totalTTC.toFixed(2)),
         amountPaid: 0,
@@ -213,6 +215,7 @@ class InvoiceService {
 
   /**
    * Confirm invoice (draft → confirmed)
+   * Automatically deducts stock for all products in the invoice
    */
   async confirmInvoice(invoiceId: string, tenantId: string, userId: string) {
     try {
@@ -221,7 +224,54 @@ class InvoiceService {
       if (!invoice) throw new Error('Invoice not found');
       if (invoice.status !== 'draft') throw new Error('Only draft invoices can be confirmed');
 
+      logger.info(`[CONFIRM_INVOICE] Starting confirmation for invoice ${invoiceId}`);
+
+      // Fetch all invoice items with products
+      const invoiceItems = await InvoiceItem.findAll({ where: { invoiceId } });
+      logger.info(`[CONFIRM_INVOICE] Found ${invoiceItems.length} items in invoice ${invoiceId}`);
+
+      // Deduct stock for each product in the invoice
+      let stockDeductionCount = 0;
+      for (const item of invoiceItems) {
+        logger.info(
+          `[CONFIRM_INVOICE] Processing item: ${item.description}, quantity: ${item.quantity}, productId: ${item.productId}`
+        );
+
+        if (!item.productId) {
+          logger.warn(`[CONFIRM_INVOICE] Item "${item.description}" has no productId - skipping stock deduction`);
+          continue;
+        }
+
+        const product = await Product.findOne({ 
+          where: { id: item.productId, tenantId } 
+        });
+
+        if (product) {
+          const currentQuantity = product.quantity || 0;
+          const quantityToDeduct = Number(item.quantity);
+          const newQuantity = Math.max(0, currentQuantity - quantityToDeduct);
+          
+          logger.info(
+            `[CONFIRM_INVOICE] Updating product ${product.id} (${product.name}): ${currentQuantity} - ${quantityToDeduct} = ${newQuantity}`
+          );
+          
+          await product.update({ quantity: newQuantity });
+          stockDeductionCount++;
+          
+          logger.info(
+            `[CONFIRM_INVOICE] ✅ Stock updated for product ${product.name} (${product.id}): ${currentQuantity} → ${newQuantity} units (Invoice: ${invoiceId})`
+          );
+        } else {
+          logger.warn(`[CONFIRM_INVOICE] ⚠️  Product ${item.productId} not found for tenant ${tenantId}`);
+        }
+      }
+
+      logger.info(`[CONFIRM_INVOICE] Stock deduction complete: ${stockDeductionCount}/${invoiceItems.length} items processed`);
+
+      // Update invoice status
       await invoice.update({ status: 'confirmed', updatedBy: userId });
+      logger.info(`[CONFIRM_INVOICE] Invoice ${invoiceId} status updated to confirmed`);
+
       return this.getInvoiceById(invoiceId, tenantId);
     } catch (error) {
       logger.error('Error confirming invoice:', error);

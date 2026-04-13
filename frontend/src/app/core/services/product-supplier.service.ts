@@ -262,8 +262,9 @@ export class ProductSupplierService {
   /**
    * Convert quote to invoice
    */
-  convertQuoteToInvoice(quoteId: string): Observable<any> {
-    return this.http.post<any>(`${environment.apiUrl}/quotes/${quoteId}/convert-to-invoice`, {});
+  convertQuoteToInvoice(quoteId: string, bankAccountId?: string): Observable<any> {
+    const body = bankAccountId ? { bankAccountId } : {};
+    return this.http.post<any>(`${environment.apiUrl}/quotes/${quoteId}/convert-to-invoice`, body);
   }
 
   /**

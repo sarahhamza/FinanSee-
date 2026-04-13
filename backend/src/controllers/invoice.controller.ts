@@ -190,7 +190,7 @@ class InvoiceController {
         return;
       }
 
-      const { customerId, issueDate, dueDate, notes, internalNotes, currency, items } = req.body;
+      const { customerId, issueDate, dueDate, notes, internalNotes, currency, bankAccountId, items } = req.body;
 
       // Validate required fields
       if (!customerId || !issueDate || !dueDate || !items || !Array.isArray(items) || items.length === 0) {
@@ -217,6 +217,7 @@ class InvoiceController {
         notes,
         internalNotes,
         currency: currency || 'EUR',
+        bankAccountId,
         items,
       });
 

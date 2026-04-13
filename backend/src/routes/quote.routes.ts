@@ -62,4 +62,10 @@ router.patch('/:quoteId/archive', QuoteController.archiveQuote.bind(QuoteControl
  */
 router.delete('/:quoteId', QuoteController.deleteQuote.bind(QuoteController));
 
+/**
+ * PUT /api/quotes/backfill/link-items-to-products
+ * Backfill: Link quote items to products by matching names
+ */
+router.put('/backfill/link-items-to-products', QuoteController.linkQuoteItemsToProducts.bind(QuoteController));
+
 export default router;

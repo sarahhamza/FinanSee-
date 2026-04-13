@@ -121,6 +121,14 @@ export const routes: Routes = [
         }
       },
       {
+        path: 'bank-accounts',
+        loadComponent: () => import('./features/bank-accounts/bank-accounts.component').then(m => m.BankAccountsComponent),
+        canActivate: [authGuard, rolePermissionGuard],
+        data: {
+          requiredPermission: 'canManageBankAccounts'
+        }
+      },
+      {
         path: 'quotes',
         loadComponent: () => import('./features/quotes/quotes.component').then(m => m.QuotesComponent),
         canActivate: [authGuard, rolePermissionGuard],
@@ -150,6 +158,14 @@ export const routes: Routes = [
         canActivate: [authGuard, rolePermissionGuard],
         data: {
           requiredPermission: 'canManageInvoices'
+        }
+      },
+      {
+        path: 'expenses',
+        loadChildren: () => import('./features/expenses/expenses.routes').then(m => m.EXPENSES_ROUTES),
+        canActivate: [authGuard, rolePermissionGuard],
+        data: {
+          requiredPermission: 'canManageExpenses'
         }
       },
       {
