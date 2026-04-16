@@ -267,16 +267,30 @@ class ExpenseController {
       const { tenantId } = req as any;
       const { startDate, endDate } = req.query;
 
+      logger.info(`📊 Demande statistiques pour tenant: ${tenantId}`);
+
+      if (!tenantId) {
+        logger.error('❌ TenantId manquant');
+        res.status(400).json({ message: 'TenantId manquant' });
+        return;
+      }
+
       const stats = await ExpenseService.getExpenseStatistics(
         tenantId,
         startDate ? new Date(startDate as string) : undefined,
         endDate ? new Date(endDate as string) : undefined
       );
 
+      logger.info(`✅ Statistiques retournées:`, stats);
       res.json(stats);
-    } catch (error) {
-      logger.error('Erreur statistiques:', error);
-      res.status(500).json({ message: 'Erreur serveur' });
+    } catch (error: any) {
+      logger.error('❌ Erreur statistiques:', error);
+      logger.error('Stack:', error.stack);
+      res.status(500).json({ 
+        message: 'Erreur serveur',
+        error: error.message,
+        stack: process.env.NODE_ENV === 'development' ? error.stack : undefined
+      });
     }
   }
 

@@ -187,24 +187,42 @@ export class ExpenseReportingComponent implements OnInit {
   }
 
   loadStatistics(): void {
-    this.expenseService.getStatistics().subscribe((stats: any): void => {
-      this.stats = stats;
+    this.expenseService.getStatistics().subscribe({
+      next: (stats: any) => {
+        console.log('✅ Statistiques reçues:', stats);
+        this.stats = stats;
+      },
+      error: (err) => {
+        console.error('❌ Erreur statistiques:', err);
+      },
     });
   }
 
   setLastMonth(): void {
     const end = new Date();
     const start = new Date(end.getFullYear(), end.getMonth() - 1, 1);
-    this.expenseService.getStatistics(start, end).subscribe((stats: any): void => {
-      this.stats = stats;
+    this.expenseService.getStatistics(start, end).subscribe({
+      next: (stats: any) => {
+        console.log('✅ Statistiques mois reçues:', stats);
+        this.stats = stats;
+      },
+      error: (err) => {
+        console.error('❌ Erreur statistiques mois:', err);
+      },
     });
   }
 
   setLastYear(): void {
     const end = new Date();
     const start = new Date(end.getFullYear() - 1, 0, 1);
-    this.expenseService.getStatistics(start, end).subscribe((stats: any): void => {
-      this.stats = stats;
+    this.expenseService.getStatistics(start, end).subscribe({
+      next: (stats: any) => {
+        console.log('✅ Statistiques année reçues:', stats);
+        this.stats = stats;
+      },
+      error: (err) => {
+        console.error('❌ Erreur statistiques année:', err);
+      },
     });
   }
 

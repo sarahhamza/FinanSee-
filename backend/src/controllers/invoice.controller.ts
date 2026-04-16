@@ -461,6 +461,8 @@ class InvoiceController {
         return;
       }
 
+      console.log('[CONTROLLER] 🔍 Searching for alert:', alertId, 'tenantId:', tenantId);
+
       const alert = await InvoiceDuplicateAlert.findOne({
         where: { id: alertId, tenantId },
       });
@@ -472,26 +474,53 @@ class InvoiceController {
 
       // Get the duplicate invoice ID
       const duplicateInvoiceId = (alert as any).duplicateInvoiceId;
-      console.log('[CONTROLLER] 🔍 Refusal: Alert ID:', alertId, 'Invoice ID:', duplicateInvoiceId);
+      const originalInvoiceId = (alert as any).originalInvoiceId;
+      console.log('[CONTROLLER] 🔍 Refusal: Alert ID:', alertId, 'Duplicate Invoice ID:', duplicateInvoiceId, 'Original:', originalInvoiceId);
 
-      // Delete the duplicate invoice if it exists and is in draft status
+      // Delete the duplicate invoice if it exists (any status)
+      let invoiceDeleted = false;
       if (duplicateInvoiceId && !duplicateInvoiceId.startsWith('pending-')) {
-        console.log('[CONTROLLER] Recherche facture à supprimer:', duplicateInvoiceId);
-        const invoiceToDelete = await Invoice.findOne({
-          where: { id: duplicateInvoiceId, tenantId, status: 'draft' },
-        });
-
-        if (invoiceToDelete) {
-          console.log('[CONTROLLER] 🗑️ Suppression de la facture en doublon:', duplicateInvoiceId, 'Status:', invoiceToDelete.status);
-          // Delete invoice items first (cascade)
-          await InvoiceItem.destroy({
-            where: { invoiceId: duplicateInvoiceId },
+        console.log('[CONTROLLER] 📍 Recherche facture à supprimer:', duplicateInvoiceId);
+        
+        try {
+          // Find invoice first to check its status
+          const invoiceToDelete = await Invoice.findOne({
+            where: { id: duplicateInvoiceId, tenantId },
           });
-          // Delete the invoice
-          await invoiceToDelete.destroy();
-          console.log('[CONTROLLER] ✅ Facture supprimée avec succès');
-        } else {
-          console.log('[CONTROLLER] ⚠️ Facture NOT trouvée ou NOT draft - pas supprimée');
+
+          if (invoiceToDelete) {
+            const status = (invoiceToDelete as any).status;
+            console.log('[CONTROLLER] 📋 Invoice found - Status:', status);
+            
+            // Don't delete if invoice is paid, sent, or overdue (likely legitimate)
+            const protectedStatuses = ['paid', 'partially_paid', 'sent', 'overdue'];
+            if (protectedStatuses.includes(status)) {
+              console.log('[CONTROLLER] ⚠️ Facture protégée - Statut:', status, '- Pas supprimée');
+            } else {
+              console.log('[CONTROLLER] 🗑️ Suppression en cours...');
+              
+              // Delete invoice items first
+              const itemsDeleted = await InvoiceItem.destroy({
+                where: { invoiceId: duplicateInvoiceId },
+              });
+              console.log('[CONTROLLER] 📝 Items supprimés:', itemsDeleted);
+              
+              // Delete the invoice
+              const result = await Invoice.destroy({
+                where: { id: duplicateInvoiceId, tenantId },
+              });
+              
+              if (result > 0) {
+                invoiceDeleted = true;
+                console.log('[CONTROLLER] ✅ Facture supprimée avec succès:', duplicateInvoiceId);
+              }
+            }
+          } else {
+            console.log('[CONTROLLER] ⚠️ Aucune facture trouvée pour suppression avec ID:', duplicateInvoiceId);
+          }
+        } catch (deleteError) {
+          console.error('[CONTROLLER] ❌ Erreur lors de la suppression:', deleteError);
+          throw deleteError;
         }
       } else {
         console.log('[CONTROLLER] ⚠️ Invoice ID invalide ou temporaire:', duplicateInvoiceId);
@@ -502,17 +531,19 @@ class InvoiceController {
         status: 'false_positive',
         reviewedBy: userId,
         reviewedAt: new Date(),
-        reviewNote: 'Refusée par l\'utilisateur - Facture supprimée',
+        reviewNote: invoiceDeleted ? 'Refusée par l\'utilisateur - Facture supprimée' : 'Refusée par l\'utilisateur - Facture non trouvée',
       });
 
       res.json({
         success: true,
-        message: 'Doublon refusé - Facture supprimée',
+        message: invoiceDeleted ? 'Doublon refusé - Facture supprimée ✅' : 'Doublon refusé - Alerte fermée (facture non trouvée)',
+        invoiceDeleted,
         alert: alert.toJSON(),
       });
     } catch (error) {
       logger.error('Error refusing duplicate invoice:', error);
-      res.status(500).json({ message: 'Internal server error' });
+      console.error('[CONTROLLER] 💥 Stack trace:', error);
+      res.status(500).json({ message: 'Internal server error', error: error instanceof Error ? error.message : 'Unknown error' });
     }
   }
 }

@@ -6,7 +6,6 @@ import {
   Supplier,
   User,
 } from '../models';
-import { sequelize } from '../config/database';
 import { logger } from '../utils/logger';
 import ExpenseAnomalyDetectionService from './expense-anomaly-detection.service';
 import { Op } from 'sequelize';
@@ -340,54 +339,122 @@ class ExpenseService {
     startDate?: Date,
     endDate?: Date
   ) {
-    const where: any = { tenantId };
+    try {
+      const where: any = { tenantId };
 
-    if (startDate || endDate) {
-      where.expenseDate = {};
-      if (startDate) where.expenseDate[Op.gte] = startDate;
-      if (endDate) where.expenseDate[Op.lte] = endDate;
+      if (startDate || endDate) {
+        where.expenseDate = {};
+        if (startDate) where.expenseDate[Op.gte] = startDate;
+        if (endDate) where.expenseDate[Op.lte] = endDate;
+      }
+
+      logger.info(`📊 Récupération statistiques pour tenant: ${tenantId}`, { startDate, endDate, where });
+
+      // Récupérer TOUTES les dépenses d'abord (approche simple & fiable)
+      const allExpenses = await Expense.findAll({
+        where,
+        attributes: ['id', 'status', 'categoryId', 'amount', 'amountHT', 'vatAmount'],
+        include: [
+          {
+            model: ExpenseCategory,
+            as: 'category',
+            attributes: ['id', 'name', 'color'],
+            required: false,
+          },
+        ],
+      });
+
+      logger.info(`✅ ${allExpenses.length} dépenses trouvées`);
+
+      // Calculer les statistiques manuellement en TypeScript (plus fiable!)
+      const overall: any[] = [];
+      const statusMap = new Map<string, { status: string; totalAmount: number; totalHT: number; totalVAT: number; count: number; averageAmount: number }>();
+      
+      for (const expense of allExpenses) {
+        const status = expense.status || 'pending';
+        if (!statusMap.has(status)) {
+          statusMap.set(status, {
+            status,
+            totalAmount: 0,
+            totalHT: 0,
+            totalVAT: 0,
+            count: 0,
+            averageAmount: 0,
+          });
+        }
+        const item = statusMap.get(status)!;
+        item.totalAmount += parseFloat(expense.amount as any);
+        item.totalHT += parseFloat(expense.amountHT as any);
+        item.totalVAT += parseFloat(expense.vatAmount as any);
+        item.count += 1;
+      }
+
+      // Calculer moyennes
+      for (const item of statusMap.values()) {
+        item.averageAmount = item.count > 0 ? item.totalAmount / item.count : 0;
+        overall.push(item);
+      }
+
+      logger.info(`✅ Statistiques par statut calculées:`, overall);
+
+      // Statistiques par catégorie
+      const categoryMap = new Map<string, { categoryId: string; category: any; count: number; totalAmount: number; totalHT: number }>();
+      
+      for (const expense of allExpenses) {
+        const key = expense.categoryId || 'uncategorized';
+        if (!categoryMap.has(key)) {
+          categoryMap.set(key, {
+            categoryId: expense.categoryId,
+            category: (expense as any).category,
+            count: 0,
+            totalAmount: 0,
+            totalHT: 0,
+          });
+        }
+        const item = categoryMap.get(key)!;
+        item.count += 1;
+        item.totalAmount += parseFloat(expense.amount as any);
+        item.totalHT += parseFloat(expense.amountHT as any);
+      }
+
+      const byCategory = Array.from(categoryMap.values());
+
+      logger.info(`✅ Statistiques par catégorie calculées: ${byCategory.length} catégories`, byCategory);
+
+      // Statistiques des anomalies
+      const anomalies = await ExpenseAnomaly.findAll({
+        where: { tenantId },
+        attributes: ['id', 'severity'],
+      });
+
+      logger.info(`✅ ${anomalies.length} anomalies trouvées`);
+
+      const anomalyMap = new Map<string, { severity: string; count: number }>();
+      for (const anomaly of anomalies) {
+        const severity = anomaly.severity || 'low';
+        if (!anomalyMap.has(severity)) {
+          anomalyMap.set(severity, { severity, count: 0 });
+        }
+        anomalyMap.get(severity)!.count += 1;
+      }
+
+      const anomaliesResult = Array.from(anomalyMap.values());
+
+      logger.info(`✅ Statistiques des anomalies calculées:`, anomaliesResult);
+
+      const result = {
+        overall,
+        byCategory,
+        anomalies: anomaliesResult,
+      };
+
+      logger.info(`✅ RÉSULTAT FINAL:`, JSON.stringify(result, null, 2));
+      return result;
+    } catch (error) {
+      logger.error('❌ Erreur récupération statistiques:', error);
+      logger.error('Stack:', (error as any)?.stack);
+      throw error;
     }
-
-    const expenses = await Expense.findAll({
-      where,
-      attributes: [
-        [sequelize.fn('SUM', sequelize.col('amount')), 'totalAmount'],
-        [sequelize.fn('SUM', sequelize.col('amountHT')), 'totalHT'],
-        [sequelize.fn('SUM', sequelize.col('vatAmount')), 'totalVAT'],
-        [sequelize.fn('COUNT', sequelize.col('id')), 'count'],
-        [sequelize.fn('AVG', sequelize.col('amount')), 'averageAmount'],
-      ],
-      group: ['status'],
-      raw: true,
-    });
-
-    const byCategory = await Expense.findAll({
-      where,
-      attributes: [
-        'categoryId',
-        [sequelize.fn('SUM', sequelize.col('amount')), 'total'],
-        [sequelize.fn('COUNT', sequelize.col('id')), 'count'],
-      ],
-      include: [{ model: ExpenseCategory, as: 'category', attributes: ['name', 'color'] }],
-      group: ['categoryId'],
-      raw: true,
-    });
-
-    const anomalyStats = await ExpenseAnomaly.findAll({
-      where: { tenantId },
-      attributes: [
-        'severity',
-        [sequelize.fn('COUNT', sequelize.col('id')), 'count'],
-      ],
-      group: ['severity'],
-      raw: true,
-    });
-
-    return {
-      overall: expenses,
-      byCategory,
-      anomalies: anomalyStats,
-    };
   }
 
   /**

@@ -130,6 +130,7 @@ export class InvoiceAlertsComponent implements OnInit, OnDestroy {
     if (!this.selectedAlert) return;
 
     this.reviewingAlertId = this.selectedAlert.id;
+    this.cdr.detectChanges();
 
     this.alertService
       .reviewAlert(this.selectedAlert.id, this.reviewAction, this.reviewNote)
@@ -143,13 +144,18 @@ export class InvoiceAlertsComponent implements OnInit, OnDestroy {
             this.alerts[index].reviewNote = this.reviewNote;
             this.alerts[index].reviewedAt = new Date();
           }
+          window.alert('✅ Alerte examinée avec succès !');
+          this.reviewingAlertId = null;
+          this.cdr.detectChanges();
           this.closeReviewModal();
           this.loadAlerts(); // Reload to reflect changes
         },
         error: (err) => {
           console.error('Error reviewing alert:', err);
+          window.alert('❌ Erreur lors de l\'examen de l\'alerte');
           this.error = 'Erreur lors de la mise à jour de l\'alerte.';
           this.reviewingAlertId = null;
+          this.cdr.detectChanges();
         }
       });
   }
@@ -172,13 +178,16 @@ export class InvoiceAlertsComponent implements OnInit, OnDestroy {
             this.alerts[index].status = 'reviewed';
             this.alerts[index].reviewedAt = new Date();
           }
-          this.loadAlerts();
+          window.alert('✅ Facture acceptée avec succès !');
           this.actioningAlertId = null;
+          this.cdr.detectChanges();
+          this.loadAlerts();
         },
         error: (err) => {
           console.error('Erreur lors de l\'acceptation:', err);
-          window.alert('Erreur lors de l\'acceptation');
+          window.alert('❌ Erreur lors de l\'acceptation');
           this.actioningAlertId = null;
+          this.cdr.detectChanges();
         }
       });
   }
@@ -194,25 +203,36 @@ export class InvoiceAlertsComponent implements OnInit, OnDestroy {
     }
 
     this.actioningAlertId = alert.id;
+    this.cdr.detectChanges();
 
     this.alertService
       .refuseDuplicate(alert.id)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (response) => {
-          console.log('🗑️ Doublon refusé - Facture supprimée');
+          console.log('🗑️ Réponse du serveur:', response);
           const index = this.alerts.findIndex((a) => a.id === alert.id);
           if (index !== -1) {
             this.alerts[index].status = 'false_positive';
             this.alerts[index].reviewedAt = new Date();
           }
-          this.loadAlerts();
+          
+          // Show appropriate message based on deletion result
+          if (response.invoiceDeleted) {
+            window.alert('✅ Facture en doublon supprimée avec succès !');
+          } else {
+            window.alert('⚠️ Alerte fermée. Facture non trouvée dans la base de données.');
+          }
+          
           this.actioningAlertId = null;
+          this.cdr.detectChanges();
+          this.loadAlerts();
         },
         error: (err) => {
-          console.error('Erreur lors de la suppression:', err);
-          window.alert('Erreur lors de la suppression');
+          console.error('❌ Erreur lors de la suppression:', err);
+          window.alert('❌ Erreur lors de la suppression de la facture');
           this.actioningAlertId = null;
+          this.cdr.detectChanges();
         }
       });
   }
